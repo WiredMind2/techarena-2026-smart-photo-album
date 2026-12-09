@@ -29,10 +29,10 @@ and no missed stories** — every remaining point sits in four measured buckets:
 
 | Bucket | Count | Cost (seg pts, mean/40) | Evidence |
 |---|---|---|---|
-| **1. Merged true stories** (boundary model links across a true boundary) | 18 true stories, 20 pred stories, 42 failed chain links, 16 albums | **+0.96** net, counterfactual "cut every failed link" (task formula gives +0.47; excluding the 2 interleaved albums where naive cutting backfires: ~+1.28) | per-album `cf_cut`: athens +8.04, valencia +7.34, milan +4.03, rome +4.08, brussels +3.96, barcelona +3.88, krakow +3.91, dublin +3.63, warsaw +3.46, riga +3.24, london +3.26, prague +2.23 |
+| **1. Merged true stories** (boundary model links across a true boundary) | 18 true stories, 20 pred stories, 42 failed chain links (14 albums with failed links, 13 with merge events) | **+0.96** net, counterfactual "cut every failed link" (task formula gives +0.47; excluding the 2 interleaved albums where naive cutting backfires: ~+1.28) | per-album `cf_cut`: athens +8.04, valencia +7.34, milan +4.03, rome +4.08, brussels +3.96, barcelona +3.88, krakow +3.91, dublin +3.63, warsaw +3.46, riga +3.24, london +3.26, prague +2.23 |
 | **2. Stray fragments** (a pred story holding a leftover chunk of a true story already matched elsewhere — below the 30% split threshold) | 13 stories: bologna 5, prague 4, budapest/porto/seville/zurich 1 each | **+0.90**, counterfactual "fold fragment into the matched pred story" | one stray costs ~3.5–3.9 pts on its album (fragment IoU + the NP>NT denominator penalty): budapest +3.48, porto +3.91, seville +3.49, zurich +3.60, prague +10.69, bologna +10.63 |
 | **3. Noise-classifier errors** (full-oracle marks counterfactual) | FP 259 photos; 148 mixed stories; 7 fake stories | **+1.71** total, decomposed: FP marks +0.80 (precision-oracle), FN absorbed into stories +0.40, FN fake stories +0.34, interaction ~+0.18 | fake stories concentrate in bologna (6 of 7, +10.92 of the +0.34 corpus cost); FP concentrates in riga (38), hamburg (20), edinburgh (18), paris (16) |
-| **4. Interleaved same-POI story pairs** (residual) | bologna act33/34 + act7/8, wroclaw act25/26, prague act13/14 | **~+0.6** of the gap is not recoverable by any tested counterfactual (cf_both leaves wroclaw at **−11.16**) | pair features at those links are indistinguishable from within-story links |
+| **4. Interleaved same-POI story pairs** (residual) | 26 of 42 failed links: bologna act33/34 + act7/8, wroclaw act25/26, prague act13/14, athens act5/6 | **~+0.6** of the gap is not recoverable by any tested counterfactual (cf_both leaves wroclaw at **−11.16**) | pair features at those links are indistinguishable from within-story links |
 
 Sum of buckets 1+2+3 = **3.57 of 4.16** (86% attributed with measured counterfactuals).
 Counterfactuals measured independently from the same base; buckets overlap slightly.
@@ -53,20 +53,24 @@ Failed boundary = a linked chain pair whose two sides carry different true story
 | poi_cat / district / aoi change | 0.52 / 0.24 / 0.29 | 0.96 / 0.72 / 0.89 | 0.01 / 0.01 / 0.01 |
 | labels change rate | 0.833 | 0.908 | 0.207 |
 
-Three failure subgroups (exact values in the script's final table):
+Three failure subgroups (overlap: (c) cuts across (a)/(b); exact per-link values in the
+script's final table):
 
-- **(a) POI-revisit merges — 10 links, poi_ch=0, gap 1451–8637 s, ≤0.5 km, cos ≤0.17.**
+- **(a) POI-revisit merges — 10 links, poi_ch=0, gap 1451–8637 s, ≤0.6 km, cos ≤0.23.**
   The story pair returns to the *same* POI hours later (afternoon vs evening at one venue).
-  The model links them because every local feature says "same place". Examples:
+  The model links them because every local feature says "same place". All 10:
   brussels 22→23 gap 8637 s proba 0.815; riga 17→18 gap 7203 s proba 0.567; milan 14→15
   gap 6523 s proba 0.622; rome 23→24 gap 6254 s proba 0.950; warsaw 6→7 gap 6061 s
-  proba 0.665; valencia 10→11 gap 3142 s; bologna 5→6 gap 2653 s; krakow-like 2215 s;
-  bologna 23→24 gap 1929 s; valencia 3→4 gap 1485 s; athens 31→32 gap 1451 s.
-- **(b) POI-changed-but-linked — 22 links, poi_ch=1, gap 84–1021 s, km 0.01–6.64,
+  proba 0.665; valencia 10→11 gap 3142 s proba 0.846; bologna 5→6 gap 2653 s proba 0.811;
+  bologna 23→24 gap 1929 s proba 0.944; valencia 3→4 gap 1485 s proba 0.867;
+  athens 31→32 gap 1451 s proba 0.936.
+- **(b) POI-changed-but-linked — 22 links, poi_ch=1, gap 12–2215 s, km 0.01–6.64,
   proba 0.535–0.999** (e.g. athens 15→16 gap 301 s km 6.64 proba 0.980; barcelona 31→32
-  gap 395 s km 4.41 proba 0.962; london 14→15 gap 1021 s km 6.01 proba 0.583).
-- **(c) Interleaved same-POI pairs — 16 links (bologna 33↔34 ×9, wroclaw 25↔26 ×5,
-  prague 13↔14 ×5 minus overlap), interleaved=1**: gap 4–552 s, km ≤0.09, poi_ch mixed.
+  gap 395 s km 4.41 proba 0.962; london 14→15 gap 1021 s km 6.01 proba 0.583;
+  krakow 28→29 gap 2215 s cos 0.515 proba 0.836).
+- **(c) Interleaved same-POI pairs — 26 of the 42 links carry interleaved=1**
+  (bologna 33↔34 ×9 with poi_ch=0; bologna 7↔8 ×4, wroclaw 25↔26 ×6, prague 13↔14 ×6,
+  athens 5→6 ×1 with poi_ch=1): gap 4–1099 s, km ≤0.09 where POI is unchanged.
   Pair features cannot separate these from within-story pairs.
 
 Key negative results (both measured, both kill obvious "fixes"):
