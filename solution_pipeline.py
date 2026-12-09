@@ -704,7 +704,8 @@ class SolutionPipeline:
         types = _predict_story_types(
             ordered, roots, story_ids, cols,
             self.type_vectorizer, self.type_model, self.prior_type,
-            self.type_photo_vectorizer, self.type_photo_model,
+            getattr(self, "type_photo_vectorizer", None),
+            getattr(self, "type_photo_model", None),
         )
 
         key_photo = self._select_key_photos(ordered, story_ids, cols)
