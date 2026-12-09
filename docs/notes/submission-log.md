@@ -49,6 +49,7 @@ Lever closures (2026-12-09 afternoon): segmentation re-grid after noise marking 
 - **Consistent decomposition (one run)**: cat 92.67, seg 73.32, hl 45.27, total 67.91 (weighted sum check exact — resolves the "doesn't sum" flag; earlier mismatch compared numbers from different runs).
 - Opus ceiling analysis: metadata-only ceiling ≈ 0.3·96 + 0.3·82 + 0.4·58 ≈ **79.4**; landing zone 74–77; 100 unreachable (even component perfection caps ≈ 92.4). Campaign goal: defend the lead with CV-validated gains.
 - Adopted plan: **E3 stage-2 feature wave (SCENE/structure categoricals) targets the 48% ranked-below-cut bucket**; E1 k-agnostic threshold demoted (premise was the counts anomaly, now measured balanced); E2 killed; E5 seg audit (5.6% bucket) if slack.
+- **E3 verdict (2026-12-09, paired CV): +1.41 ± 0.27 vs base = +0.04 over the 25-feature two-stage (+1.37 ± 0.27) — flat.** The flattened-text TF-IDF already encodes the SCENE words, so the hashed ordinals duplicated existing signal. Reverted to the validated 25-feature builder (the shipped stage2_model.pkl is 25-dim — a 31-dim builder would silently disable stage-2 at serving). Feature lane: 1 flat variant; per the kill-rule one more variant is allowed, but the redundancy analysis + Opus's within-burst coin-flip estimate say the ~52 pp residual is largely unrecoverable from metadata. Feature lane closed unless new evidence appears.
 
 ## Probe decomposition — CORRECTED (2026-12-09, after Opus caught an algebra error)
 
