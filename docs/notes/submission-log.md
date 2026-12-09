@@ -41,6 +41,10 @@ Lever closures (2026-12-09 afternoon): segmentation re-grid after noise marking 
 
 **Campaign state after all scheduled levers: best = 70.0 (Submission 58088, sha 22023e4b…). All levers measured and closed.**
 
+## Lane campaign (2026-12-09 evening, parallel subagent lanes under paired-CV gates)
+
+- **Lane D (count model upgrade): REJECTED** — 6-feature Poisson vs log1p-only: +0.099 ± 0.093 (under >2 SE and >+0.3); count-only ceiling oracle +0.559 ± 0.127 total (+1.4 hl) positive 5/5 folds — real but the features capture ~18% of it. Plumbing verified serving-exact (two-pass reconstruction matched process_album keys 40/40). Count lane closed; strongest revisit probe: HGB-Poisson or fixing the systematic +1 over-count. (D1 note: its inline k_pred omitted the min(k, size) clamp — D1 bucket shares shift slightly, conclusions unchanged.)
+
 ## E2 adopted (2026-12-09 ~18:40 CET) — the big segmentation win
 
 **Learned boundary model + noise-first ordering: paired CV +7.44 ± 0.84 (>2 SE), segmentation 73.3 → 95.84.** The first implementation scored −7.90 because noise-first marking severed the consecutive-pair chain at every marked photo (~9% of rows → shredded stories); the fix pairs across marked rows (segment the non-noise subsequence), in BOTH trainer and serving. Threshold sweep 0.5/0.35/0.65 all >2 SE (seg 95.84/95.84/95.64); 0.5 kept. Artifact: `pipeline_data/boundary_model.pkl` (10th artifact), fitted on all 40 albums; gates pass (12.3 MB, sha `5ee0f845…`, isolated 10k run 3.9 s / 204 MB).
