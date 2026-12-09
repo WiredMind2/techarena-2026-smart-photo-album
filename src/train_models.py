@@ -278,6 +278,89 @@ def _burst_scores_for(df: pd.DataFrame, cols: dict, pipe):
     return pipe.key_ranker.predict_proba(pipe.key_vectorizer.transform(texts))[:, 1]
 
 
+def fit_boundary_model(albums: list[pd.DataFrame], caption_vectorizer) -> object:
+    """Learned boundary model (US-012 / E2): HGB over consecutive-pair
+    features, label = same true story.  Trained on pairs where both photos
+    are non-noise (true story_id != Noise).  Uses the SHIPPED
+    caption_vectorizer (the type model's) so serving needs no new artifact.
+
+    Features (order must match ``solution_pipeline._segment_learned``):
+    [log1p gap, poi_ch, aoi_ch, poicat_ch, district_ch, city_ch, labels_ch,
+     log1p haversine_km, caption_cosine].
+    Returns the fitted HGB (shipped as boundary_model.pkl).
+    """
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    X_rows, y_rows = [], []
+    for df in albums:
+        cols = resolve_columns(df)
+        labels_map = resolve_labels(df)
+        ts_ns, valid_ts = _parse_timestamps(df[cols["timestamp"]])
+        order = np.argsort(ts_ns, kind="stable")
+        true_ids = df[labels_map["story_id"]].to_numpy(str)
+        raw = df[cols["caption"]].tolist()
+        texts = [caption_feature_text(c) for c in raw]
+        vecs = caption_vectorizer.transform(texts)  # L2-normalized rows
+
+        city = df[cols["city"]].astype("object").to_numpy() if "city" in cols else None
+        poi = df[cols["poi"]].astype("object").to_numpy() if "poi" in cols else None
+        aoi = df[cols["aoi"]].astype("object").to_numpy() if "aoi" in cols else None
+        poicat = df[cols["poi_cat"]].astype("object").to_numpy() if "poi_cat" in cols else None
+        district = df[cols["district"]].astype("object").to_numpy() if "district" in cols else None
+        labels_col = df[cols["labels"]].astype("object").to_numpy() if "labels" in cols else None
+        lat = (pd.to_numeric(df[cols["lat"]], errors="coerce").to_numpy(dtype=float)
+               if "lat" in cols else None)
+        lon = (pd.to_numeric(df[cols["lng"]], errors="coerce").to_numpy(dtype=float)
+               if "lng" in cols else None)
+        # note: cols["lng"] maps the kit's lng column; cols["lat"] its latitude
+
+        from solution_pipeline import _haversine_km
+
+        for a_idx in range(len(order) - 1):
+            i_prev, i_cur = int(order[a_idx]), int(order[a_idx + 1])
+            if true_ids[i_prev] == NOISE or true_ids[i_cur] == NOISE:
+                continue
+            if not (valid_ts[i_prev] and valid_ts[i_cur]):
+                continue
+            gap = (ts_ns[i_cur] - ts_ns[i_prev]) / 1e9
+            poi_ch = float(isinstance(poi[i_prev], str) and isinstance(poi[i_cur], str)
+                           and poi[i_prev] != poi[i_cur]) if poi is not None else 0.0
+            aoi_ch = float(isinstance(aoi[i_prev], str) and isinstance(aoi[i_cur], str)
+                           and aoi[i_prev] != aoi[i_cur]) if aoi is not None else 0.0
+            poicat_ch = float(isinstance(poicat[i_prev], str) and isinstance(poicat[i_cur], str)
+                              and poicat[i_prev] != poicat[i_cur]) if poicat is not None else 0.0
+            dist_ch = float(isinstance(district[i_prev], str) and isinstance(district[i_cur], str)
+                            and district[i_prev] != district[i_cur]) if district is not None else 0.0
+            city_ch = float(isinstance(city[i_prev], str) and isinstance(city[i_cur], str)
+                            and city[i_prev] != city[i_cur]) if city is not None else 0.0
+            lab_ch = float(isinstance(labels_col[i_prev], str) and isinstance(labels_col[i_cur], str)
+                           and labels_col[i_prev] != labels_col[i_cur]) if labels_col is not None else 0.0
+            d_km = 0.0
+            if lat is not None:
+                d_km = _haversine_km(lat[i_prev:i_prev + 1], lon[i_prev:i_prev + 1],
+                                     lat[i_cur:i_cur + 1], lon[i_cur:i_cur + 1])[0]
+                d_km = d_km if np.isfinite(d_km) else 0.0
+            cos = float(vecs[i_prev].multiply(vecs[i_cur]).sum())
+            label = 1 if true_ids[i_prev] == true_ids[i_cur] else 0
+            X_rows.append([
+                math.log1p(max(gap, 0.0)),
+                poi_ch, aoi_ch, poicat_ch, dist_ch, city_ch, lab_ch,
+                math.log1p(max(d_km, 0.0)),
+                cos,
+            ])
+            y_rows.append(label)
+
+    if len(set(y_rows)) < 2:
+        raise ValueError("boundary model has a single class")
+    clf = HistGradientBoostingClassifier(
+        max_depth=3, learning_rate=0.05, max_iter=200,
+        min_samples_leaf=50, l2_regularization=1.0, early_stopping=False,
+        random_state=0,
+    )
+    clf.fit(np.array(X_rows, dtype=float), np.array(y_rows))
+    return clf
+
+
 def fit_noise_model(albums: list[pd.DataFrame]):
     """Per-photo noise classifier (US-006): text + Labels -> P(noise).
 
