@@ -330,6 +330,12 @@ DEFAULTS = {
     # count model picks k bursts per story, and the shot within each chosen
     # burst is its LAST photo (measured 2x key lift, 2026-12-09).
     "burst_selection": False,
+    # Learned boundary model + noise-first ordering (US-012 / E2): noise
+    # marked BEFORE segmentation, links predicted by an HGB over
+    # consecutive-pair features (boundary_model.pkl, threshold below).
+    "learned_boundaries": False,
+    "noise_first": False,
+    "boundary_threshold": 0.5,
 }
 
 
@@ -709,10 +715,33 @@ class SolutionPipeline:
         order = np.lexsort((tie_rank, ts_ns))
 
         ordered = out.iloc[order].reset_index(drop=True)
-        roots = _segment(ordered, cols, ts_ns=ts_ns[order], valid_ts=_valid[order])
+        pre_marked = np.zeros(n, dtype=bool)
+        if DEFAULTS["noise_first"] and self.noise_vectorizer is not None and self.noise_model is not None:
+            try:
+                raw_texts = ordered[cols["caption"]].tolist()
+                sub_labels = ([_safe_str(v) for v in ordered[cols["labels"]].tolist()]
+                              if "labels" in cols else None)
+                noise_proba = self.noise_model.predict_proba(
+                    self.noise_vectorizer.transform(key_photo_texts(raw_texts, sub_labels))
+                )[:, 1]
+                pre_marked = noise_proba >= float(DEFAULTS["noise_threshold"])
+            except Exception:
+                pre_marked = np.zeros(n, dtype=bool)
+
+        boundary_model = getattr(self, "boundary_model", None)
+        if boundary_model is None:
+            boundary_model = self._load("boundary_model.pkl")
+        if DEFAULTS["learned_boundaries"] and boundary_model is not None:
+            roots = self._segment_learned(
+                ordered, cols, ts_ns[order], _valid[order], pre_marked,
+                boundary_model, self.type_vectorizer,
+            )
+        else:
+            roots = _segment(ordered, cols, ts_ns=ts_ns[order], valid_ts=_valid[order])
         story_ids = _assign_story_ids(
             roots, ts_ns[order], _valid[order], DEFAULTS["min_story_size"]
         )
+        story_ids[pre_marked] = NOISE_ID
         story_ids = self._apply_noise_marks(ordered, story_ids, cols)
         if DEFAULTS["redissolve_after_noise"]:
             story_ids = _redissolve_small_stories(story_ids, DEFAULTS["min_story_size"])
@@ -1004,6 +1033,85 @@ class SolutionPipeline:
                 picked_set.add(best_p)
         return picked_set
 
+
+    # -- learned boundary model (US-012 / E2) -------------------------------------
+
+    def _segment_learned(
+        self,
+        ordered: pd.DataFrame,
+        cols: dict[str, str],
+        ts_ns: np.ndarray,
+        valid_ts: np.ndarray,
+        pre_marked: np.ndarray,
+        boundary_model,
+        caption_vectorizer,
+    ) -> np.ndarray:
+        """Segmentation via a learned link model over consecutive non-marked
+        pairs.  Union-find over links with P(link) >= boundary_threshold."""
+        n = len(ordered)
+        uf = _UnionFind(n)
+        eligible = [
+            i for i in range(1, n)
+            if not pre_marked[i] and not pre_marked[i - 1]
+            and valid_ts[i] and valid_ts[i - 1]
+        ]
+        if not eligible:
+            return np.array([uf.find(i) for i in range(n)], dtype=np.int64)
+
+        raw = ordered[cols["caption"]].tolist()
+        texts = [caption_feature_text(c) for c in raw]
+        caption_vecs = caption_vectorizer.transform(texts)  # L2-normalized rows
+
+        city = (ordered[cols["city"]].astype("object").to_numpy()
+                if "city" in cols else None)
+        poi = (ordered[cols["poi"]].astype("object").to_numpy()
+               if "poi" in cols else None)
+        aoi = (ordered[cols["aoi"]].astype("object").to_numpy()
+               if "aoi" in cols else None)
+        poicat = (ordered[cols["poi_cat"]].astype("object").to_numpy()
+                  if "poi_cat" in cols else None)
+        district = (ordered[cols["district"]].astype("object").to_numpy()
+                    if "district" in cols else None)
+        labels_col = (ordered[cols["labels"]].astype("object").to_numpy()
+                      if "labels" in cols else None)
+        lat = (pd.to_numeric(ordered[cols["lat"]], errors="coerce").to_numpy(dtype=float)
+               if "lat" in cols else None)
+        lon = (pd.to_numeric(ordered[cols["lon"]], errors="coerce").to_numpy(dtype=float)
+               if "lon" in cols else None)
+
+        rows = []
+        for i in eligible:
+            gap = (ts_ns[i] - ts_ns[i - 1]) / 1e9
+            poi_ch = float(isinstance(poi[i - 1], str) and isinstance(poi[i], str)
+                           and poi[i - 1] != poi[i]) if poi is not None else 0.0
+            aoi_ch = float(isinstance(aoi[i - 1], str) and isinstance(aoi[i], str)
+                           and aoi[i - 1] != aoi[i]) if aoi is not None else 0.0
+            poicat_ch = float(isinstance(poicat[i - 1], str) and isinstance(poicat[i], str)
+                              and poicat[i - 1] != poicat[i]) if poicat is not None else 0.0
+            dist_ch = float(isinstance(district[i - 1], str) and isinstance(district[i], str)
+                            and district[i - 1] != district[i]) if district is not None else 0.0
+            city_ch = float(isinstance(city[i - 1], str) and isinstance(city[i], str)
+                            and city[i - 1] != city[i]) if city is not None else 0.0
+            lab_ch = float(isinstance(labels_col[i - 1], str) and isinstance(labels_col[i], str)
+                           and labels_col[i - 1] != labels_col[i]) if labels_col is not None else 0.0
+            d_km = 0.0
+            if lat is not None:
+                d_km = _haversine_km(lat[i - 1:i], lon[i - 1:i], lat[i:i + 1], lon[i:i + 1])[0]
+                d_km = d_km if np.isfinite(d_km) else 0.0
+            cos = float(caption_vecs[i - 1].multiply(caption_vecs[i]).sum())
+            rows.append([
+                math.log1p(max(gap, 0.0)),
+                poi_ch, aoi_ch, poicat_ch, dist_ch, city_ch, lab_ch,
+                math.log1p(max(d_km, 0.0)),
+                cos,
+            ])
+
+        proba = boundary_model.predict_proba(np.array(rows, dtype=float))[:, 1]
+        thresh = float(DEFAULTS["boundary_threshold"])
+        for i, pr in zip(eligible, proba):
+            if pr >= thresh:
+                uf.union(i - 1, i)
+        return np.array([uf.find(i) for i in range(n)], dtype=np.int64)
 
     # -- stage-2 features (US-009 item 6) -----------------------------------------
 
