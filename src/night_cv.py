@@ -40,7 +40,9 @@ ARMS = {
 
 
 def main() -> int:
+    rotate = int(sys.argv[1]) if len(sys.argv) > 1 else 0  # confirmation runs use a rotation
     paths = sorted(glob.glob(str(ROOT / "train" / "*.txt")))
+    paths = paths[rotate:] + paths[:rotate]
     albums = [(p, pd.read_csv(p, sep="\t")) for p in paths]
     n = len(albums)
 

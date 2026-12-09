@@ -328,11 +328,11 @@ DEFAULTS = {
     # Context-window key-ranker text (US-013): per-photo text gains the
     # previous/next photo's TITLE within the story — narrative milestones
     # are sequence-dependent and per-photo text is blind to that.
-    "context_window_text": False,
+    "context_window_text": True,
     # Delta-text stage-2 features (US-013): tokens of this photo's GIST not
     # shared by its title-cluster siblings — the sibling-comparison signal
     # TF-IDF cannot express.  When False the columns are zeros (same width).
-    "delta_text_features": False,
+    "delta_text_features": True,
     # Burst-hierarchical key selection (US-011, Opus re-plan H1): stage-A
     # ranks title-bursts by P(burst holds a key) (burst_model.pkl), the
     # count model picks k bursts per story, and the shot within each chosen
