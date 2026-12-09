@@ -1,0 +1,23 @@
+# TechArena 2026 — Smart Photo Album (project)
+
+Sprint to server deadline **2026-12-13**. Eval env: Python 3.12, numpy 2.5.4, pandas 3.1.0, scikit-learn 1.9.1 (venv at `.venv`, created from `py -3.12`). Full plan + decisions: memory file `techarena-2026-sprint.md`; Opus-reviewed 2026-12-09 (15 findings accepted).
+
+## Work register
+
+Maintained in `docs/work/` (index: `docs/work/README.md`). Edit `docs/work/items/` directly; scan `docs/work/README.md` before minting an id; statuses `Ready | In progress | Done`; a story is Done only when its ACs are checked with evidence (see `docs/work/definition-of-done.md`). There is no `docs/agile/` pack; never delete `docs/work/`.
+
+## Key commands
+
+- Tests: `.venv/Scripts/python.exe -m pytest tests -q`
+- Build+verify submission: `.venv/Scripts/python.exe build_submission.py`
+- Local eval on synthetic data: `src/local_scorer.py` via `src/cv.py`
+
+## Hard rules
+
+- pandas 3.x trap (found 2026-12-09): `pd.to_datetime` on mixed-precision ISO strings infers the resolution from the FIRST element and silently coerces finer-precision strings to NaT (139/140 rows lost in a smoke test). Always parse timestamps per element (`pd.Timestamp(v).value`) — the pipeline's `_parse_timestamps` does this; never replace it with a bare `to_datetime` call.
+- EXIF-format trap (found 2026-12-09): `pd.Timestamp("2024:05:01 12:00:00")` silently parses as TIME-ONLY (year 0001) instead of failing — the pipeline normalizes `YYYY:MM:DD` to dashes first (`_EXIF_DATE_RE`). Integer timestamps are read as nanoseconds by `pd.Timestamp(int)` — epoch unit is detected from magnitude.
+- Probe-decomposition trap (found 2026-12-09): when recovering hidden metric terms from score deltas, EVERY probe keeps the terms it does not force to zero — P2 (story_type forced "-") still carried 0.4·highlights. A candidate decomposition must be checked against ALL probe equations, not just the one it fits; a "perfect reproduction" of one equation validates nothing.
+- `solution_pipeline.py` must stay **standalone**: only stdlib + numpy/pandas/scikit-learn, no local imports; models loaded from `Path(__file__).parent / "pipeline_data"`.
+- Never allocate dense n×n matrices (10k photos ⇒ ~800 MB float64): sliding time window + union-find only.
+- Kit-dependent seams are marked `# KIT:` in code — resolve them the day the starter kit lands (exact column names, 19 category names, official scorer).
+- Never commit competition data (`train/`, `test/`); the zip ships only `solution_pipeline.py` + `pipeline_data/`.

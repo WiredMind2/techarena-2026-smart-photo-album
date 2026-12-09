@@ -1,0 +1,204 @@
+"""Build submission.zip and verify it against every hard gate.
+
+Gates (all must pass, US-003):
+  1. zip contains exactly solution_pipeline.py + pipeline_data/  (<= 45 MB)
+  2. the extracted copy imports and runs from a fresh temp dir with a
+     different cwd and `python -I` (no repo code reachable)
+  3. a synthetic 10k-photo album completes < 20 s under OMP_NUM_THREADS=1
+     (3x margin against the server's 60 s per 10k on one EPYC core)
+  4. peak working set stays far below the 4 GB server limit
+  5. local scorer on the artifact's output produces a sane weighted total
+
+Usage:  .venv/Scripts/python.exe build_submission.py
+"""
+
+from __future__ import annotations
+
+import json
+import subprocess
+import sys
+import tempfile
+import time
+import zipfile
+from pathlib import Path
+
+import pandas as pd
+
+ROOT = Path(__file__).resolve().parent
+sys.path.insert(0, str(ROOT))
+
+from src.synth_data import make_album  # noqa: E402
+from src import local_scorer  # noqa: E402
+
+PIPELINE = ROOT / "solution_pipeline.py"
+DATA_DIR = ROOT / "pipeline_data"
+ZIP_PATH = ROOT / "submission.zip"
+MAX_ZIP_MB = 45.0
+MAX_LATENCY_S = 20.0
+MAX_PEAK_MB = 1500.0
+
+ISOLATED_RUNNER = r'''
+import ctypes, ctypes.wintypes, json, sys, time
+sys.path.insert(0, sys.argv[1])
+import numpy as np
+import pandas as pd
+from pathlib import Path
+from solution_pipeline import SolutionPipeline
+
+album = pd.read_csv(sys.argv[2], sep="\t")
+out_path = sys.argv[3]
+sp = SolutionPipeline()
+
+# Any pickle shipped in pipeline_data/ must load AND survive one real
+# inference call inside this isolated env (sklearn version drift, feature
+# drift, corrupt pickle would otherwise fall back silently).
+data_dir = Path(sys.argv[1]) / "pipeline_data"
+if (data_dir / "type_vectorizer.pkl").is_file() or (data_dir / "type_model.pkl").is_file():
+    if sp.type_vectorizer is None or sp.type_model is None:
+        raise SystemExit("FAIL: type artifacts shipped but did not load")
+    X = sp.type_vectorizer.transform(["breakfast with friends"])
+    sp.type_model.predict(X)
+if (data_dir / "count_model.pkl").is_file():
+    if sp.count_model is None:
+        raise SystemExit("FAIL: count_model shipped but did not load")
+    sp.count_model.predict([[float(np.log1p(10))]])
+if (data_dir / "key_ranker.pkl").is_file():
+    if sp.key_vectorizer is None or sp.key_ranker is None:
+        raise SystemExit("FAIL: key artifacts shipped but did not load")
+    Xk = sp.key_vectorizer.transform(["wedding rings exchanged"])
+    sp.key_ranker.predict_proba(Xk)
+if (data_dir / "noise_model.pkl").is_file():
+    if sp.noise_vectorizer is None or sp.noise_model is None:
+        raise SystemExit("FAIL: noise artifacts shipped but did not load")
+    Xn = sp.noise_vectorizer.transform(["random document snapshot"])
+    sp.noise_model.predict_proba(Xn)
+
+t0 = time.time()
+out = sp.process_album(album)
+elapsed = time.time() - t0
+out.to_csv(out_path, sep="\t", index=False)
+
+peak_kb = 0
+try:
+    import ctypes
+    from ctypes import wintypes as wt
+
+    class PMC(ctypes.Structure):
+        _fields_ = [
+            ("cb", wt.DWORD), ("PageFaultCount", wt.DWORD),
+            ("PeakWorkingSetSize", ctypes.c_size_t), ("WorkingSetSize", ctypes.c_size_t),
+            ("QuotaPeakPagedPoolUsage", ctypes.c_size_t), ("QuotaPagedPoolUsage", ctypes.c_size_t),
+            ("QuotaPeakNonPagedPoolUsage", ctypes.c_size_t), ("QuotaNonPagedPoolUsage", ctypes.c_size_t),
+            ("PagefileUsage", ctypes.c_size_t), ("PeakPagefileUsage", ctypes.c_size_t),
+        ]
+
+    k32 = ctypes.WinDLL("kernel32.dll")
+    psapi = ctypes.WinDLL("psapi.dll")
+    k32.GetCurrentProcess.restype = wt.HANDLE
+    psapi.GetProcessMemoryInfo.argtypes = [wt.HANDLE, ctypes.POINTER(PMC), wt.DWORD]
+    psapi.GetProcessMemoryInfo.restype = wt.BOOL
+    pmc = PMC()
+    pmc.cb = ctypes.sizeof(PMC)
+    if psapi.GetProcessMemoryInfo(k32.GetCurrentProcess(), ctypes.byref(pmc), pmc.cb):
+        peak_kb = int(pmc.PeakWorkingSetSize) // 1024
+except Exception:
+    pass
+
+print(json.dumps({
+    "elapsed": elapsed,
+    "rows": len(out),
+    "stories": int(out["story_id"].nunique()),
+    "keys": int((out["key_photo"] == "Y").sum()),
+    "noise": int((out["story_id"] == "Noise").sum()),
+    "peak_working_set_mb": peak_kb / 1024.0,
+}))
+'''
+
+
+def build_zip() -> None:
+    with zipfile.ZipFile(ZIP_PATH, "w", zipfile.ZIP_DEFLATED) as zf:
+        zf.write(PIPELINE, "solution_pipeline.py")
+        if DATA_DIR.is_dir():
+            for p in sorted(DATA_DIR.rglob("*")):
+                if p.is_file():
+                    zf.write(p, str(p.relative_to(ROOT)))
+    size_mb = ZIP_PATH.stat().st_size / 1e6
+    with zipfile.ZipFile(ZIP_PATH) as zf:
+        names = zf.namelist()
+    bad = [n for n in names if n != "solution_pipeline.py" and not n.startswith("pipeline_data/")]
+    if bad:
+        raise SystemExit(f"FAIL zip contains unexpected entries: {bad}")
+    if size_mb > MAX_ZIP_MB:
+        raise SystemExit(f"FAIL zip is {size_mb:.1f} MB (limit {MAX_ZIP_MB})")
+    n_data = sum(1 for n in names if n.startswith("pipeline_data/"))
+    print(f"GATE 1  zip OK: {len(names)} entries ({n_data} pipeline_data files), {size_mb:.1f} MB")
+
+
+def isolated_check(album_csv: Path, out_csv: Path) -> dict:
+    with tempfile.TemporaryDirectory(prefix="iso_") as tmp:
+        tmp_path = Path(tmp)
+        extract_dir = tmp_path / "extract"
+        extract_dir.mkdir()
+        with zipfile.ZipFile(ZIP_PATH) as zf:
+            zf.extractall(extract_dir)
+        runner = tmp_path / "iso_runner.py"
+        runner.write_text(ISOLATED_RUNNER, encoding="utf-8")
+        # cwd deliberately different from extract_dir and from the repo.
+        cwd = tmp_path / "cwd"
+        cwd.mkdir()
+        cmd = [
+            sys.executable, "-I", str(runner), str(extract_dir), str(album_csv), str(out_csv),
+        ]
+        import os
+
+        env = dict(os.environ)
+        env["OMP_NUM_THREADS"] = "1"
+        t0 = time.time()
+        proc = subprocess.run(cmd, cwd=str(cwd), env=env, capture_output=True, text=True, timeout=180)
+        if proc.returncode != 0:
+            raise SystemExit(f"FAIL isolated run exited {proc.returncode}:\n{proc.stdout}\n{proc.stderr}")
+        info = json.loads(proc.stdout.strip().splitlines()[-1])
+        info["wall"] = time.time() - t0
+        return info
+
+
+def main() -> int:
+    build_zip()
+
+    album = make_album(n_stories=230, seed=7, photos_per_story=(40, 48)).drop(
+        columns=["story_id", "story_type", "key_photo"]
+    )
+    truth = make_album(n_stories=230, seed=7, photos_per_story=(40, 48))
+    assert len(album) >= 10_000
+    with tempfile.TemporaryDirectory(prefix="iso_data_") as tmp:
+        album_csv = Path(tmp) / "album10k.tsv"
+        album.to_csv(album_csv, sep="\t", index=False)
+        out_csv = Path(tmp) / "out10k.tsv"
+
+        info = isolated_check(album_csv, out_csv)
+        if info["elapsed"] > MAX_LATENCY_S:
+            raise SystemExit(f"FAIL latency {info['elapsed']:.1f}s > {MAX_LATENCY_S}s")
+        print(
+            f"GATE 2+3+4  isolated run OK: {info['rows']} rows, {info['elapsed']:.1f}s, "
+            f"{info['stories']} stories, {info['keys']} keys, peak WS {info['peak_working_set_mb']:.0f} MB"
+        )
+        if info["peak_working_set_mb"] > MAX_PEAK_MB:
+            raise SystemExit(f"FAIL peak working set {info['peak_working_set_mb']:.0f} MB > {MAX_PEAK_MB} MB")
+
+        # Gate 5: score the ZIP COPY's own output, not the repo module.
+        pred = pd.read_csv(out_csv, sep="\t")
+        if len(pred) != len(truth):
+            raise SystemExit(f"FAIL zip output row count {len(pred)} != input {len(truth)}")
+        s = local_scorer.score_album(truth, pred)
+        if not (0.0 <= s["total"] <= 100.0):
+            raise SystemExit(f"FAIL local score out of range: {s}")
+        print(
+            f"GATE 5  zip-copy score: cat={s['categorization']:.3f} div={s['division']:.3f} "
+            f"key_f1={s['key_f1']:.3f} total={s['total']:.1f}"
+        )
+    print("ALL GATES PASS ->", ZIP_PATH)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

@@ -1,0 +1,316 @@
+"""Fit submission artifacts from labelled albums (kit train TSVs or synthetic).
+
+Writes to ``pipeline_data/``:
+    type_vectorizer.pkl  tf-idf over pooled story captions
+    type_model.pkl       LogisticRegression over the vectorizer
+    count_model.pkl      keys-per-story regression on [size, log1p size]
+    key_ranker.pkl       HistGradientBoosting key-photo ranker
+    type_prior.json      global majority story type (heuristic fallback)
+
+KIT: label-column names and the 19-category vocabulary are confirmed when
+the starter kit lands; candidates below cover the plausible spellings.
+
+Feature contracts (US-005):
+- key ranker: TfidfVectorizer (saved as key_vectorizer.pkl) over
+  ``solution_pipeline.key_photo_texts`` — one text per photo; the LR ranker
+  (key_ranker.pkl) maps it to P(key).  Serving side builds identical texts.
+- count model: single feature [log1p(size)] — mirrored in
+  ``solution_pipeline._story_key_counts``.
+Captions are NaN-safe strings on both sides (``_safe_str``).
+"""
+
+from __future__ import annotations
+
+import json
+import pickle
+import sys
+from collections import Counter
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.ensemble import HistGradientBoostingClassifier
+from sklearn.linear_model import PoissonRegressor
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+
+from solution_pipeline import (  # noqa: E402
+    resolve_columns,
+    _parse_timestamps,
+    _safe_str,
+    caption_feature_text,
+    key_photo_texts,
+    NOISE_ID,
+)
+
+ROOT = Path(__file__).resolve().parents[1]
+DATA_OUT = ROOT / "pipeline_data"
+
+LABEL_CANDIDATES = {
+    "story_id": ("story_id", "story", "story set", "storyset", "event story"),
+    "story_type": ("story_type", "story type", "type", "category"),
+    "key_photo": ("key_photo", "key photo", "highlight", "key photos", "key moment"),
+}
+
+EXPECTED_N_CATEGORIES = 19  # KIT: verify against real vocabulary
+
+
+def resolve_labels(df: pd.DataFrame) -> dict[str, str]:
+    normalized = {" ".join(str(c).strip().lower().split()): c for c in df.columns}
+    mapping = {}
+    for role, candidates in LABEL_CANDIDATES.items():
+        for cand in candidates:
+            if cand in normalized:
+                mapping[role] = normalized[cand]
+                break
+    missing = [r for r in LABEL_CANDIDATES if r not in mapping]
+    if missing:
+        raise ValueError(f"label columns not found: {missing}; have {list(df.columns)}")
+    return mapping
+
+
+def load_albums(train_dir: Path) -> list[pd.DataFrame]:
+    paths = sorted(train_dir.glob("*.txt"))
+    if not paths:
+        raise FileNotFoundError(f"no *.txt albums under {train_dir}")
+    return [pd.read_csv(p, sep="\t") for p in paths]
+
+
+def fit_type_model(albums: list[pd.DataFrame]):
+    pooled: list[str] = []
+    labels_y: list[str] = []
+    for df in albums:
+        cols = resolve_columns(df)
+        labels = resolve_labels(df)
+        tmp = df.reset_index(drop=True)
+        for sid, grp in tmp.groupby(labels["story_id"], sort=False):
+            if sid == NOISE_ID:
+                continue
+            pooled.append(
+                " ".join(caption_feature_text(v) for v in grp[cols["caption"]])
+            )
+            labels_y.append(str(grp[labels["story_type"]].iloc[0]))
+
+    vec = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=2)
+    X = vec.fit_transform(pooled)
+    clf = LogisticRegression(max_iter=2000, C=4.0)
+    clf.fit(X, labels_y)
+    prior = Counter(labels_y).most_common(1)[0][0]
+    return vec, clf, prior
+
+
+def fit_count_model(albums: list[pd.DataFrame]):
+    sizes, keys = [], []
+    for df in albums:
+        labels = resolve_labels(df)
+        tmp = df.reset_index(drop=True)
+        for sid, grp in tmp.groupby(labels["story_id"], sort=False):
+            if sid == NOISE_ID:
+                continue
+            sizes.append(len(grp))
+            keys.append(int((grp[labels["key_photo"]] == "Y").sum()))
+    # Feature contract: [log1p(size)] (serving side must match exactly).
+    X = np.array([[np.log1p(s)] for s in sizes], dtype=float)
+    y = np.array(keys, dtype=float)
+    reg = PoissonRegressor(alpha=1.0, max_iter=500)
+    reg.fit(X, y)
+    return reg
+
+
+def fit_key_ranker(albums: list[pd.DataFrame], c: float = 4.0, min_df: int = 2,
+                   class_weight: str | None = "balanced"):
+    """Per-photo text model: TF-IDF over key_photo_texts + LogisticRegression.
+
+    Returns (vectorizer, ranker) — both are shipped (key_vectorizer.pkl,
+    key_ranker.pkl); the serving side transforms with the same texts.
+    ``c``/``min_df`` are the regularization knobs swept in ``src/ranker_sweep.py``.
+    """
+    texts: list[str] = []
+    tags: list[int] = []
+    for df in albums:
+        cols = resolve_columns(df)
+        labels = resolve_labels(df)
+        member = df[labels["story_id"]] != NOISE_ID
+        sub = df[member]
+        sub_labels = sub[cols["labels"]].tolist() if "labels" in cols else None
+        texts.extend(key_photo_texts(sub[cols["caption"]].tolist(), sub_labels))
+        tags.extend(1 if str(v) == "Y" else 0 for v in sub[labels["key_photo"]])
+    if not any(tags) or len(set(tags)) < 2:
+        raise ValueError("no positive key-photo labels; cannot fit ranker")
+
+    from sklearn.feature_extraction.text import TfidfVectorizer
+
+    vec = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=min_df)
+    X = vec.fit_transform(texts)
+    clf = LogisticRegression(max_iter=2000, C=c, class_weight=class_weight, random_state=0)
+    clf.fit(X, tags)
+    return vec, clf
+
+
+def fit_stage2_model(albums: list[pd.DataFrame], arts: dict, pipe) -> object:
+    """Two-stage key ranker stage 2 (US-009 item 6).
+
+    Stage-1 probabilities must be OUT-OF-FOLD for stage-2 training:
+    inner GroupKFold(4) over the outer-train albums refits the stage-1
+    ranker and predicts held-out s_lr.  Groupings/noise/counts come from
+    the outer-fitted pipeline (segmentation is ranker-independent).
+    Returns the fitted HistGradientBoostingClassifier (fixed
+    hyperparameters, not tuned — per the plan).
+    """
+    from sklearn.model_selection import GroupKFold
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    outer = list(range(len(albums)))
+    inner_splits = list(GroupKFold(n_splits=4).split(outer, groups=outer))
+
+    # Predicted story_ids per outer-train album from the outer-fitted pipeline.
+    story_ids_by_album: list[np.ndarray] = []
+    ordered_by_album: list[pd.DataFrame] = []
+    order_by_album: list[np.ndarray] = []
+    cols_by_album = []
+    for df in albums:
+        cols = resolve_columns(df)
+        cols_by_album.append(cols)
+        pred = pipe.process_album(df[list(cols.values())])
+        story_ids_by_album.append(pred["story_id"].to_numpy(str))
+        ts_ns, _valid = _parse_timestamps(df[cols["timestamp"]])
+        orig = np.argsort(ts_ns, kind="stable")  # ordered row k = original row orig[k]
+        order_by_album.append(orig)
+        ordered_by_album.append(df.iloc[orig].reset_index(drop=True))
+
+    # OOF stage-1 s_lr per photo (original row order).
+    oof_s_lr: list[np.ndarray] = [None] * len(albums)
+    for inner_train, inner_test in inner_splits:
+        inner_train_albums = [albums[i] for i in inner_train]
+        kvec, kclf = fit_key_ranker(inner_train_albums)
+        for i in inner_test:
+            cols = cols_by_album[i]
+            df = albums[i]
+            sub_labels = df[cols["labels"]].tolist() if "labels" in cols else None
+            texts = key_photo_texts(df[cols["caption"]].tolist(), sub_labels)
+            oof_s_lr[i] = kclf.predict_proba(kvec.transform(texts))[:, 1]
+
+    X_rows, y_rows = [], []
+    for i, df in enumerate(albums):
+        cols = cols_by_album[i]
+        labels_map = resolve_labels(df)
+        ordered = ordered_by_album[i]
+        orig = order_by_album[i]
+        s_lr = oof_s_lr[i][orig] if oof_s_lr[i] is not None else np.zeros(len(df))
+        story_ordered = story_ids_by_album[i][orig]
+
+        feats = pipe._stage2_feature_matrix(ordered, cols, story_ordered, s_lr)
+        key_truth = (ordered[labels_map["key_photo"]] == "Y").to_numpy()
+        in_story = story_ordered != NOISE_ID
+        for j in range(len(ordered)):
+            if not in_story[j]:
+                continue
+            X_rows.append(feats[j])
+            y_rows.append(1 if key_truth[j] else 0)
+
+    if len(set(y_rows)) < 2:
+        raise ValueError("stage-2 training has a single class")
+    clf = HistGradientBoostingClassifier(
+        max_depth=3, learning_rate=0.05, max_iter=200,
+        min_samples_leaf=50, l2_regularization=1.0, early_stopping=False,
+        random_state=0,
+    )
+    clf.fit(np.array(X_rows, dtype=float), np.array(y_rows))
+    return clf
+
+
+def fit_type_photo_model(albums: list[pd.DataFrame]):
+    """Per-photo type classifier for the voting arm (US-010): each photo's
+    flattened caption -> its story's type.  Returns (vectorizer, model).
+    Served with a soft vote across the story's photos."""
+    texts: list[str] = []
+    labels_y: list[str] = []
+    for df in albums:
+        cols = resolve_columns(df)
+        labels = resolve_labels(df)
+        sub_labels = df[cols["labels"]].tolist() if "labels" in cols else None
+        texts.extend(key_photo_texts(df[cols["caption"]].tolist(), sub_labels))
+        labels_y.extend(str(v) for v in df[labels["story_type"]])
+    vec = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=2)
+    X = vec.fit_transform(texts)
+    clf = LogisticRegression(max_iter=2000, C=4.0, random_state=0)
+    clf.fit(X, labels_y)
+    return vec, clf
+
+
+def fit_noise_model(albums: list[pd.DataFrame]):
+    """Per-photo noise classifier (US-006): text + Labels -> P(noise).
+
+    Returns (vectorizer, model).  Applied AFTER segmentation on the server:
+    high-probability photos are re-marked Noise, which dissolves fake
+    small stories and cleans true story sets.  Threshold is tuned
+    end-to-end on the official score, not on classifier accuracy.
+    """
+    texts: list[str] = []
+    tags: list[int] = []
+    for df in albums:
+        cols = resolve_columns(df)
+        labels = resolve_labels(df)
+        sub_labels = df[cols["labels"]].tolist() if "labels" in cols else None
+        texts.extend(key_photo_texts(df[cols["caption"]].tolist(), sub_labels))
+        tags.extend(1 if str(v) == "Noise" else 0 for v in df[labels["story_id"]])
+    if len(set(tags)) < 2:
+        raise ValueError("no noise labels; cannot fit noise model")
+
+    from sklearn.feature_extraction.text import TfidfVectorizer
+
+    vec = TfidfVectorizer(ngram_range=(1, 2), sublinear_tf=True, min_df=2)
+    X = vec.fit_transform(texts)
+    clf = LogisticRegression(max_iter=2000, C=4.0, class_weight="balanced", random_state=0)
+    clf.fit(X, tags)
+    return vec, clf
+
+
+def fit_artifacts(albums: list[pd.DataFrame]) -> dict:
+    """Fit everything in memory (no I/O) — also the CV fold entry point."""
+    vec, clf, prior = fit_type_model(albums)
+    count_reg = fit_count_model(albums)
+    key_vec, key_ranker = fit_key_ranker(albums)
+    noise_vec, noise_model = fit_noise_model(albums)
+    return {
+        "type_vectorizer": vec,
+        "type_model": clf,
+        "prior": prior,
+        "count_model": count_reg,
+        "key_vectorizer": key_vec,
+        "key_ranker": key_ranker,
+        "noise_vectorizer": noise_vec,
+        "noise_model": noise_model,
+    }
+
+
+def fit_all(albums: list[pd.DataFrame], out_dir: Path = DATA_OUT) -> dict:
+    out_dir.mkdir(parents=True, exist_ok=True)
+    arts = fit_artifacts(albums)
+    for name in (
+        "type_vectorizer", "type_model", "count_model",
+        "key_vectorizer", "key_ranker", "noise_vectorizer", "noise_model",
+    ):
+        with open(out_dir / f"{name}.pkl", "wb") as fh:
+            pickle.dump(arts[name], fh)
+    with open(out_dir / "type_prior.json", "w", encoding="utf-8") as fh:
+        json.dump({"majority_type": arts["prior"]}, fh)
+    return {"prior": arts["prior"]}
+
+
+def main() -> int:
+    train_dir = Path(sys.argv[1]) if len(sys.argv) > 1 else ROOT / "train"
+    if not train_dir.is_dir():
+        print(f"no training data at {train_dir} — KIT: download the starter kit first")
+        return 1
+    albums = load_albums(train_dir)
+    print(f"loaded {len(albums)} albums")
+    info = fit_all(albums)
+    print(f"artifacts written to {DATA_OUT}; majority type: {info['prior']}")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

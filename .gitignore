@@ -1,0 +1,22 @@
+# Dev
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+eval_out/
+.playwright-mcp/
+*.log
+
+# Competition-provided material (Huawei/Agorize starter kit — downloadable
+# by participants; never redistributed via this repo)
+kit_dl/
+
+# Data (never commit competition data)
+train/
+test/
+*.txt.zip
+data/
+
+# Build artifacts
+submission.zip
+dist/
