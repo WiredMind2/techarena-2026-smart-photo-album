@@ -22,6 +22,7 @@ Captions are NaN-safe strings on both sides (``_safe_str``).
 from __future__ import annotations
 
 import json
+import math
 import pickle
 import sys
 from collections import Counter
@@ -310,17 +311,24 @@ def fit_boundary_model(albums: list[pd.DataFrame], caption_vectorizer) -> object
         labels_col = df[cols["labels"]].astype("object").to_numpy() if "labels" in cols else None
         lat = (pd.to_numeric(df[cols["lat"]], errors="coerce").to_numpy(dtype=float)
                if "lat" in cols else None)
-        lon = (pd.to_numeric(df[cols["lng"]], errors="coerce").to_numpy(dtype=float)
-               if "lng" in cols else None)
-        # note: cols["lng"] maps the kit's lng column; cols["lat"] its latitude
+        lon = (pd.to_numeric(df[cols["lon"]], errors="coerce").to_numpy(dtype=float)
+               if "lon" in cols else None)
 
         from solution_pipeline import _haversine_km
 
-        for a_idx in range(len(order) - 1):
-            i_prev, i_cur = int(order[a_idx]), int(order[a_idx + 1])
-            if true_ids[i_prev] == NOISE or true_ids[i_cur] == NOISE:
+        # Pairs span TRUE-noise rows: consecutive pairs of the NON-NOISE
+        # subsequence (matching the serving path, where noise-first marking
+        # skips rows and the chain connects across them).
+        last_kept = None
+        for a_idx in range(len(order)):
+            i_cur = int(order[a_idx])
+            if true_ids[i_cur] == NOISE_ID:
                 continue
-            if not (valid_ts[i_prev] and valid_ts[i_cur]):
+            if not valid_ts[i_cur]:
+                continue
+            i_prev = last_kept
+            last_kept = i_cur
+            if i_prev is None:
                 continue
             gap = (ts_ns[i_cur] - ts_ns[i_prev]) / 1e9
             poi_ch = float(isinstance(poi[i_prev], str) and isinstance(poi[i_cur], str)

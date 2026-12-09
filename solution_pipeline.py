@@ -332,9 +332,11 @@ DEFAULTS = {
     "burst_selection": False,
     # Learned boundary model + noise-first ordering (US-012 / E2): noise
     # marked BEFORE segmentation, links predicted by an HGB over
-    # consecutive-pair features (boundary_model.pkl, threshold below).
-    "learned_boundaries": False,
-    "noise_first": False,
+    # consecutive-pair features of the NON-NOISE SUBSEQUENCE (pairs span
+    # marked rows).  Adopted 2026-12-09: +7.44 ± 0.84 paired CV,
+    # seg 73.3 -> 95.84 (threshold sweep 0.5/0.35/0.65 all >2 SE, 0.5 kept).
+    "learned_boundaries": True,
+    "noise_first": True,
     "boundary_threshold": 0.5,
 }
 
@@ -1050,11 +1052,14 @@ class SolutionPipeline:
         pairs.  Union-find over links with P(link) >= boundary_threshold."""
         n = len(ordered)
         uf = _UnionFind(n)
-        eligible = [
-            i for i in range(1, n)
-            if not pre_marked[i] and not pre_marked[i - 1]
-            and valid_ts[i] and valid_ts[i - 1]
-        ]
+        eligible = []
+        last_kept = None
+        for i in range(n):
+            if pre_marked[i] or not valid_ts[i]:
+                continue  # marked/invalid rows: no pair, chain skips across them
+            if last_kept is not None:
+                eligible.append((last_kept, i))
+            last_kept = i
         if not eligible:
             return np.array([uf.find(i) for i in range(n)], dtype=np.int64)
 
@@ -1080,25 +1085,26 @@ class SolutionPipeline:
                if "lon" in cols else None)
 
         rows = []
-        for i in eligible:
-            gap = (ts_ns[i] - ts_ns[i - 1]) / 1e9
-            poi_ch = float(isinstance(poi[i - 1], str) and isinstance(poi[i], str)
-                           and poi[i - 1] != poi[i]) if poi is not None else 0.0
-            aoi_ch = float(isinstance(aoi[i - 1], str) and isinstance(aoi[i], str)
-                           and aoi[i - 1] != aoi[i]) if aoi is not None else 0.0
-            poicat_ch = float(isinstance(poicat[i - 1], str) and isinstance(poicat[i], str)
-                              and poicat[i - 1] != poicat[i]) if poicat is not None else 0.0
-            dist_ch = float(isinstance(district[i - 1], str) and isinstance(district[i], str)
-                            and district[i - 1] != district[i]) if district is not None else 0.0
-            city_ch = float(isinstance(city[i - 1], str) and isinstance(city[i], str)
-                            and city[i - 1] != city[i]) if city is not None else 0.0
-            lab_ch = float(isinstance(labels_col[i - 1], str) and isinstance(labels_col[i], str)
-                           and labels_col[i - 1] != labels_col[i]) if labels_col is not None else 0.0
+        for i_prev, i in eligible:
+            gap = (ts_ns[i] - ts_ns[i_prev]) / 1e9
+            poi_ch = float(isinstance(poi[i_prev], str) and isinstance(poi[i], str)
+                           and poi[i_prev] != poi[i]) if poi is not None else 0.0
+            aoi_ch = float(isinstance(aoi[i_prev], str) and isinstance(aoi[i], str)
+                           and aoi[i_prev] != aoi[i]) if aoi is not None else 0.0
+            poicat_ch = float(isinstance(poicat[i_prev], str) and isinstance(poicat[i], str)
+                              and poicat[i_prev] != poicat[i]) if poicat is not None else 0.0
+            dist_ch = float(isinstance(district[i_prev], str) and isinstance(district[i], str)
+                            and district[i_prev] != district[i]) if district is not None else 0.0
+            city_ch = float(isinstance(city[i_prev], str) and isinstance(city[i], str)
+                            and city[i_prev] != city[i]) if city is not None else 0.0
+            lab_ch = float(isinstance(labels_col[i_prev], str) and isinstance(labels_col[i], str)
+                           and labels_col[i_prev] != labels_col[i]) if labels_col is not None else 0.0
             d_km = 0.0
             if lat is not None:
-                d_km = _haversine_km(lat[i - 1:i], lon[i - 1:i], lat[i:i + 1], lon[i:i + 1])[0]
+                d_km = _haversine_km(lat[i_prev:i_prev + 1], lon[i_prev:i_prev + 1],
+                                     lat[i:i + 1], lon[i:i + 1])[0]
                 d_km = d_km if np.isfinite(d_km) else 0.0
-            cos = float(caption_vecs[i - 1].multiply(caption_vecs[i]).sum())
+            cos = float(caption_vecs[i_prev].multiply(caption_vecs[i]).sum())
             rows.append([
                 math.log1p(max(gap, 0.0)),
                 poi_ch, aoi_ch, poicat_ch, dist_ch, city_ch, lab_ch,
@@ -1108,9 +1114,9 @@ class SolutionPipeline:
 
         proba = boundary_model.predict_proba(np.array(rows, dtype=float))[:, 1]
         thresh = float(DEFAULTS["boundary_threshold"])
-        for i, pr in zip(eligible, proba):
+        for (i_prev, i), pr in zip(eligible, proba):
             if pr >= thresh:
-                uf.union(i - 1, i)
+                uf.union(i_prev, i)
         return np.array([uf.find(i) for i in range(n)], dtype=np.int64)
 
     # -- stage-2 features (US-009 item 6) -----------------------------------------
