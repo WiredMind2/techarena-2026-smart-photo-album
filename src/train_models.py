@@ -120,13 +120,32 @@ def fit_count_model(albums: list[pd.DataFrame]):
     return reg
 
 
+def _story_context_texts(sub_df: pd.DataFrame, cols: dict, texts: list[str]) -> list[str]:
+    """Append | PREV title | NEXT title within each true story (training-side
+    twin of ``solution_pipeline._add_story_context``)."""
+    from solution_pipeline import parse_caption
+
+    titles = [str(parse_caption(c).get("<TITLE>", "")) if isinstance(c, str) else ""
+              for c in sub_df[cols["caption"]]]
+    story = sub_df["story_id"].to_numpy(str) if "story_id" in sub_df.columns else None
+    out = list(texts)
+    m = len(texts)
+    for j in range(m):
+        prev_t = titles[j - 1] if j > 0 and story is not None and story[j - 1] == story[j] else ""
+        next_t = titles[j + 1] if j + 1 < m and story is not None and story[j + 1] == story[j] else ""
+        out[j] = f"{texts[j]} | PREV {prev_t} | NEXT {next_t}"
+    return out
+
+
 def fit_key_ranker(albums: list[pd.DataFrame], c: float = 4.0, min_df: int = 2,
-                   class_weight: str | None = "balanced"):
+                   class_weight: str | None = "balanced", context: bool = False):
     """Per-photo text model: TF-IDF over key_photo_texts + LogisticRegression.
 
     Returns (vectorizer, ranker) — both are shipped (key_vectorizer.pkl,
     key_ranker.pkl); the serving side transforms with the same texts.
     ``c``/``min_df`` are the regularization knobs swept in ``src/ranker_sweep.py``.
+    ``context=True`` builds the story-context texts (prev/next titles) that
+    the serving side builds under ``DEFAULTS['context_window_text']``.
     """
     texts: list[str] = []
     tags: list[int] = []
@@ -135,9 +154,15 @@ def fit_key_ranker(albums: list[pd.DataFrame], c: float = 4.0, min_df: int = 2,
         labels = resolve_labels(df)
         member = df[labels["story_id"]] != NOISE_ID
         sub = df[member]
-        sub_labels = sub[cols["labels"]].tolist() if "labels" in cols else None
-        texts.extend(key_photo_texts(sub[cols["caption"]].tolist(), sub_labels))
-        tags.extend(1 if str(v) == "Y" else 0 for v in sub[labels["key_photo"]])
+        ts_sub, _v = _parse_timestamps(sub[cols["timestamp"]])
+        time_order = np.argsort(ts_sub, kind="stable")
+        sub_sorted = sub.iloc[time_order].reset_index(drop=True)
+        sub_labels = sub_sorted[cols["labels"]].tolist() if "labels" in cols else None
+        sub_texts = key_photo_texts(sub_sorted[cols["caption"]].tolist(), sub_labels)
+        if context:
+            sub_texts = _story_context_texts(sub_sorted, cols, sub_texts)
+        texts.extend(sub_texts)
+        tags.extend(1 if str(v) == "Y" else 0 for v in sub_sorted[labels["key_photo"]])
     if not any(tags) or len(set(tags)) < 2:
         raise ValueError("no positive key-photo labels; cannot fit ranker")
 
@@ -150,7 +175,8 @@ def fit_key_ranker(albums: list[pd.DataFrame], c: float = 4.0, min_df: int = 2,
     return vec, clf
 
 
-def fit_stage2_model(albums: list[pd.DataFrame], arts: dict, pipe) -> object:
+def fit_stage2_model(albums: list[pd.DataFrame], arts: dict, pipe,
+                     context: bool = False) -> object:
     """Two-stage key ranker stage 2 (US-009 item 6).
 
     Stage-1 probabilities must be OUT-OF-FOLD for stage-2 training:
@@ -185,7 +211,7 @@ def fit_stage2_model(albums: list[pd.DataFrame], arts: dict, pipe) -> object:
     oof_s_lr: list[np.ndarray] = [None] * len(albums)
     for inner_train, inner_test in inner_splits:
         inner_train_albums = [albums[i] for i in inner_train]
-        kvec, kclf = fit_key_ranker(inner_train_albums)
+        kvec, kclf = fit_key_ranker(inner_train_albums, context=context)
         for i in inner_test:
             cols = cols_by_album[i]
             df = albums[i]

@@ -325,6 +325,14 @@ DEFAULTS = {
     # Per-photo type classifier + soft vote per story (US-010); trained by
     # train_models.fit_type_photo_model (artifacts type_photo_*.pkl).
     "type_photo_voting": False,
+    # Context-window key-ranker text (US-013): per-photo text gains the
+    # previous/next photo's TITLE within the story — narrative milestones
+    # are sequence-dependent and per-photo text is blind to that.
+    "context_window_text": False,
+    # Delta-text stage-2 features (US-013): tokens of this photo's GIST not
+    # shared by its title-cluster siblings — the sibling-comparison signal
+    # TF-IDF cannot express.  When False the columns are zeros (same width).
+    "delta_text_features": False,
     # Burst-hierarchical key selection (US-011, Opus re-plan H1): stage-A
     # ranks title-bursts by P(burst holds a key) (burst_model.pkl), the
     # count model picks k bursts per story, and the shot within each chosen
@@ -826,6 +834,8 @@ class SolutionPipeline:
             str(parse_caption(c).get("<TITLE>", "")) if isinstance(c, str) else ""
             for c in raw_captions
         ]
+        if DEFAULTS["context_window_text"]:
+            texts = self._add_story_context(texts, titles, story_ids)
 
         photo_scores: np.ndarray | None = None
         s1_scores: np.ndarray | None = None
@@ -991,6 +1001,27 @@ class SolutionPipeline:
             for b in b_idxs_sorted[:k]:
                 chosen.add(bursts[b][-1])  # the LAST shot of the chosen burst
         return chosen
+
+    def _add_story_context(
+        self,
+        texts: list[str],
+        titles: list[str],
+        story_ids: np.ndarray,
+    ) -> list[str]:
+        """Append the previous/next photo's TITLE within the story to each
+        photo's text (narrative context for the key ranker).  ``story_ids``
+        and ``texts``/``titles`` follow the same (time-sorted) row order."""
+        members: dict[str, list[int]] = {}
+        for i, sid in enumerate(story_ids):
+            if sid != NOISE_ID:
+                members.setdefault(sid, []).append(i)
+        out = list(texts)
+        for positions in members.values():
+            for r, j in enumerate(positions):
+                prev_t = titles[positions[r - 1]] if r > 0 else ""
+                next_t = titles[positions[r + 1]] if r + 1 < len(positions) else ""
+                out[j] = f"{texts[j]} | PREV {prev_t} | NEXT {next_t}"
+        return out
 
     # -- album-level Dice-optimal selection (US-009) ----------------------------
 
@@ -1173,7 +1204,7 @@ class SolutionPipeline:
         except Exception:
             noise_proba = np.zeros(n)
 
-        feats = np.zeros((n, 26), dtype=float)
+        feats = np.zeros((n, 28), dtype=float)
         for sid, positions in members.items():
             pos = sorted(positions, key=lambda j: int(ts_ns[j]))
             m = len(pos)
@@ -1194,6 +1225,25 @@ class SolutionPipeline:
             last_occurrence: dict[str, int] = {}
             for r_local, t in enumerate(t_ids):
                 last_occurrence[t] = r_local
+            last_occurrence: dict[str, int] = {}
+            for r_local, t in enumerate(t_ids):
+                last_occurrence[t] = r_local
+            # delta-text vs siblings: GIST tokens not shared by same-title shots
+            gist_tokens = [_caption_tokens(str(c.get("<GIST>", ""))) for c in caps]
+            rows_by_title: dict[str, set[int]] = {}
+            for r_local, t in enumerate(t_ids):
+                rows_by_title.setdefault(t, set()).add(r_local)
+            n_delta_tokens = [0] * m
+            delta_char_len = [0] * m
+            if DEFAULTS["delta_text_features"]:
+                for r_local, t in enumerate(t_ids):
+                    siblings: set[str] = set()
+                    for other_r in rows_by_title[t]:
+                        if other_r != r_local:
+                            siblings |= gist_tokens[other_r]
+                    delta = gist_tokens[r_local] - siblings
+                    n_delta_tokens[r_local] = len(delta)
+                    delta_char_len[r_local] = sum(len(t2) for t2 in delta)
             gaps_prev = [np.nan] + [
                 (ts_ns[pos[j]] - ts_ns[pos[j - 1]]) / 1e9
                 if valid_ts[pos[j]] and valid_ts[pos[j - 1]] else np.nan
@@ -1242,6 +1292,8 @@ class SolutionPipeline:
                     float(len(labels[j])),
                     float(noise_proba[j]),
                     1.0 if r == last_occurrence[t_ids[r]] else 0.0,
+                    float(n_delta_tokens[r]),
+                    float(delta_char_len[r]),
                 ]
         return feats
 
