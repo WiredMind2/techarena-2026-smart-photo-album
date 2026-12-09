@@ -41,6 +41,15 @@ Lever closures (2026-12-09 afternoon): segmentation re-grid after noise marking 
 
 **Campaign state after all scheduled levers: best = 70.0 (Submission 58088, sha 22023e4b…). All levers measured and closed.**
 
+## D1 forensic diagnostic (2026-12-09, `src/d1_forensic.py`, held-out folds) — prices the 100/100 campaign
+
+- **Miss buckets** (4,845 true keys): ranked_below_cut **48.4%**, unmatched_story 5.6%, selection_rule 1.9%, noise_marked 1.0%; ~43% correctly picked. → The ranker is the dominant recoverable bucket; segmentation residual is small; suppression/noise negligible.
+- **Counts**: over 494 / under 401 / exact 531 — balanced, no systematic bias (explains the counts-oracle anomaly: its gain came from keys, not counts).
+- **Stage-1 shift**: in-sample mean 0.255 vs held-out 0.252 (p90 0.736 vs 0.698) — negligible → **E2 bagged stage-1 KILLED**.
+- **Consistent decomposition (one run)**: cat 92.67, seg 73.32, hl 45.27, total 67.91 (weighted sum check exact — resolves the "doesn't sum" flag; earlier mismatch compared numbers from different runs).
+- Opus ceiling analysis: metadata-only ceiling ≈ 0.3·96 + 0.3·82 + 0.4·58 ≈ **79.4**; landing zone 74–77; 100 unreachable (even component perfection caps ≈ 92.4). Campaign goal: defend the lead with CV-validated gains.
+- Adopted plan: **E3 stage-2 feature wave (SCENE/structure categoricals) targets the 48% ranked-below-cut bucket**; E1 k-agnostic threshold demoted (premise was the counts anomaly, now measured balanced); E2 killed; E5 seg audit (5.6% bucket) if slack.
+
 ## Probe decomposition — CORRECTED (2026-12-09, after Opus caught an algebra error)
 
 **RETRACTED:** an earlier version of this section concluded the test albums were noise-heavy (~65%). That came from dropping the highlights term 0.4·h = 17.7 from the P2 equation (P2's key_photo column was untouched, so its highlights still contributed). The correct system:
