@@ -53,6 +53,10 @@ Night CV: **ctx +1.27 ± 0.33, ctx_delta +1.43 ± 0.32 (>2 SE, >+0.3); confirmat
 
 **Learned boundary model + noise-first ordering: paired CV +7.44 ± 0.84 (>2 SE), segmentation 73.3 → 95.84.** The first implementation scored −7.90 because noise-first marking severed the consecutive-pair chain at every marked photo (~9% of rows → shredded stories); the fix pairs across marked rows (segment the non-noise subsequence), in BOTH trainer and serving. Threshold sweep 0.5/0.35/0.65 all >2 SE (seg 95.84/95.84/95.64); 0.5 kept. Artifact: `pipeline_data/boundary_model.pkl` (10th artifact), fitted on all 40 albums; gates pass (12.3 MB, sha `5ee0f845…`, isolated 10k run 3.9 s / 204 MB).
 
+## Lane B (stage-2 feature wave 2) — REJECTED, 2026-12-09 evening (`src/lane_b_REPORT.md`)
+
+OOF per-category key-rate priors, REST_ENTITY features, story-type-conditional rank: **+0.016 ± 0.075 total paired delta (t = +0.2) — flat.** Highlights +0.039 ± 0.187. The shipped 28-column stage-2 matrix stays; the lane is closed. Harness calibration verified (base hl 46.54 matches the shipped anchor).
+
 ## Lane A (D5 seg taxonomy) findings — 2026-12-09 evening (`src/lane_a_REPORT.md`)
 
 The remaining 4.16 seg points, measured with counterfactuals: merges +0.96, strays +0.90, noise errors +1.71, interleaved-same-POI ~+0.6 (unrecoverable). Failed-boundary signature: gap med 306 s, model proba med 0.924 (confidently wrong — threshold tuning is a measured dead end), POI change only 52% vs 98% at true boundaries. **Actionable: the same-POI long-gap guard (poi unchanged AND gap > 1200 s → cut) fixes 10/20 POI-revisit merges with 0.03% within-link collateral ≈ +0.55–0.9 corpus seg points — the first post-reset experiment.** Noise errors (+1.71) need noise-model features, not threshold moves (FP-heavy and FN-heavy albums are disjoint). Strays (+0.90): NP=NT+1 detector, fold fragments post-pass.
