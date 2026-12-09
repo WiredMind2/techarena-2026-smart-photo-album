@@ -31,6 +31,7 @@ import json
 import math
 import pickle
 import re
+import hashlib
 from collections import Counter
 from pathlib import Path
 
@@ -84,6 +85,15 @@ REQUIRED_ROLES = ("timestamp", "caption")
 
 def _normalize_column(name: object) -> str:
     return " ".join(re.sub(r"[_\-]+", " ", str(name).strip().lower()).split())
+
+
+def _stable_ordinal(text: str, buckets: int) -> float:
+    """Deterministic category hash -> ordinal in [0, buckets).  Identical at
+    training and serving without a shared vocabulary file."""
+    if not text:
+        return 0.0
+    h = int(hashlib.md5(text.strip().lower().encode("utf-8")).hexdigest(), 16)
+    return float(h % buckets)
 
 
 def _safe_str(v: object) -> str:
@@ -315,6 +325,11 @@ DEFAULTS = {
     # Per-photo type classifier + soft vote per story (US-010); trained by
     # train_models.fit_type_photo_model (artifacts type_photo_*.pkl).
     "type_photo_voting": False,
+    # Burst-hierarchical key selection (US-011, Opus re-plan H1): stage-A
+    # ranks title-bursts by P(burst holds a key) (burst_model.pkl), the
+    # count model picks k bursts per story, and the shot within each chosen
+    # burst is its LAST photo (measured 2x key lift, 2026-12-09).
+    "burst_selection": False,
 }
 
 
@@ -782,10 +797,12 @@ class SolutionPipeline:
         ]
 
         photo_scores: np.ndarray | None = None
+        s1_scores: np.ndarray | None = None
         if self.key_vectorizer is not None and self.key_ranker is not None:
             try:
                 feats = self.key_vectorizer.transform(texts)
                 photo_scores = self.key_ranker.predict_proba(feats)[:, 1]
+                s1_scores = photo_scores.copy()
                 if DEFAULTS["noise_aware_keys"] and self.noise_vectorizer is not None and self.noise_model is not None:
                     noise_proba = self.noise_model.predict_proba(
                         self.noise_vectorizer.transform(texts)
@@ -799,7 +816,10 @@ class SolutionPipeline:
                 photo_scores = stage2
 
         chosen: set[int] = set()
-        if DEFAULTS["dice_optimal_keys"] and photo_scores is not None:
+        s1_scores = photo_scores if photo_scores is not None else None
+        if DEFAULTS["burst_selection"] and s1_scores is not None:
+            chosen |= self._select_burst_keys(ordered, cols, story_ids, s1_scores)
+        elif DEFAULTS["dice_optimal_keys"] and photo_scores is not None:
             chosen |= self._pick_dice_optimal(members, titles, photo_scores)
         else:
             for sid, positions in members.items():
@@ -813,6 +833,133 @@ class SolutionPipeline:
             flags[i] = KEY_PHOTO
         return flags
 
+
+    # -- burst-hierarchical selection (US-011) -----------------------------------
+
+    def _burst_feature_matrix(
+        self,
+        ordered: pd.DataFrame,
+        cols: dict[str, str],
+        story_ids: np.ndarray,
+        s1_scores: np.ndarray,
+    ) -> tuple[list[list[int]], np.ndarray]:
+        """Bursts (title runs within predicted stories, time-ordered) and
+        their feature rows.  MUST stay in sync with
+        ``train_models.fit_burst_model`` (same order, same meaning)."""
+        n = len(ordered)
+        ts_ns, valid_ts = _parse_timestamps(ordered[cols["timestamp"]])
+        raw = ordered[cols["caption"]].tolist()
+        labels = ([_safe_str(v) for v in ordered[cols["labels"]].tolist()]
+                  if "labels" in cols else [""] * n)
+
+        try:
+            noise_proba = self.noise_model.predict_proba(
+                self.noise_vectorizer.transform(key_photo_texts(raw, labels))
+            )[:, 1]
+        except Exception:
+            noise_proba = np.zeros(n)
+
+        members: dict[str, list[int]] = {}
+        for i, sid in enumerate(story_ids):
+            if sid != NOISE_ID:
+                members.setdefault(sid, []).append(i)
+
+        all_bursts: list[list[int]] = []
+        all_feats: list[list[float]] = []
+        for sid, positions in members.items():
+            pos = sorted(positions, key=lambda j: int(ts_ns[j]))
+            m = len(pos)
+            caps = [parse_caption(raw[j]) if isinstance(raw[j], str) else {} for j in pos]
+            t_ids = [str(c.get("<TITLE>", "")) for c in caps]
+            n_humans = [
+                sum(1 for k in (c.get("<MAIN_ENTITY>") or {})
+                    if str(k).startswith("<Human"))
+                for c in caps
+            ]
+            # title runs = bursts
+            bursts: list[list[int]] = []  # LOCAL story indices (0..m-1)
+            for r in range(m):
+                if bursts and t_ids[r] == t_ids[bursts[-1][-1]]:
+                    bursts[-1].append(r)
+                else:
+                    bursts.append([r])
+            n_bursts = len(bursts)
+            seen_titles: set[str] = set()
+            burst_start_ts = ts_ns[pos[bursts[0][0]]] if bursts else 0
+
+            for b_idx, burst in enumerate(bursts):
+                size = len(burst)
+                first_j, last_j = pos[burst[0]], pos[burst[-1]]
+                duration = (ts_ns[last_j] - ts_ns[first_j]) / 1e9 if valid_ts[first_j] and valid_ts[last_j] else 0.0
+                prev_burst_last = pos[bursts[b_idx - 1][-1]] if b_idx > 0 else None
+                next_burst_first = pos[bursts[b_idx + 1][0]] if b_idx + 1 < n_bursts else None
+                gap_prev = (ts_ns[first_j] - ts_ns[prev_burst_last]) / 1e9 if prev_burst_last is not None and valid_ts[first_j] and valid_ts[prev_burst_last] else 0.0
+                gap_next = (ts_ns[next_burst_first] - ts_ns[last_j]) / 1e9 if next_burst_first is not None and valid_ts[last_j] and valid_ts[next_burst_first] else 0.0
+                s_vals = s1_scores[[pos[r] for r in burst]]
+                modal_label = Counter(labels[pos[r]] for r in burst).most_common(1)[0][0]
+                seen_before = 1.0 if t_ids[burst[0]] in seen_titles else 0.0
+                seen_titles.add(t_ids[burst[0]])
+
+                all_bursts.append([pos[r] for r in burst])  # global row indices
+                all_feats.append([
+                    math.log1p(size),
+                    math.log1p(max(duration, 0.0)),
+                    math.log1p(max(gap_prev, 0.0)),
+                    math.log1p(max(gap_next, 0.0)),
+                    b_idx / max(n_bursts - 1, 1),
+                    1.0 if b_idx == 0 else 0.0,
+                    1.0 if b_idx == n_bursts - 1 else 0.0,
+                    float(s_vals.max()),
+                    float(s_vals.mean()),
+                    float(s_vals.std() or 0.0),
+                    float(np.mean([n_humans[r] for r in burst])),
+                    float(noise_proba[[pos[r] for r in burst]].mean()),
+                    _stable_ordinal(modal_label, 16),
+                    seen_before,
+                    math.log1p(max((ts_ns[first_j] - burst_start_ts) / 1e9, 0.0)) if valid_ts[first_j] else 0.0,
+                ])
+        return all_bursts, np.array(all_feats, dtype=float) if all_feats else np.zeros((0, 15))
+
+    def _select_burst_keys(
+        self,
+        ordered: pd.DataFrame,
+        cols: dict[str, str],
+        story_ids: np.ndarray,
+        s1_scores: np.ndarray,
+    ) -> set[int]:
+        """Burst-hierarchical selection: top-k bursts per story by
+        P(burst holds a key), the shot within each chosen burst is its
+        LAST photo (measured 2x key lift)."""
+        model = getattr(self, "burst_model", None)
+        if model is None:
+            path = DATA_DIR / "burst_model.pkl"
+            if not path.is_file():
+                return set()
+            try:
+                with open(path, "rb") as fh:
+                    model = pickle.load(fh)
+            except Exception:
+                return set()
+
+        bursts, feats = self._burst_feature_matrix(ordered, cols, story_ids, s1_scores)
+        if not bursts:
+            return set()
+        proba = model.predict_proba(feats)[:, 1]
+
+        story_of_burst = []
+        for burst in bursts:
+            story_of_burst.append(story_ids[burst[0]])
+        chosen: set[int] = set()
+        per_story: dict[str, list[int]] = {}
+        for b_idx, sid in enumerate(story_of_burst):
+            per_story.setdefault(sid, []).append(b_idx)
+        counts = _story_key_counts(story_ids, self.count_model)
+        for sid, b_idxs in per_story.items():
+            k = counts.get(sid, 1)
+            b_idxs_sorted = sorted(b_idxs, key=lambda b: -proba[b])
+            for b in b_idxs_sorted[:k]:
+                chosen.add(bursts[b][-1])  # the LAST shot of the chosen burst
+        return chosen
 
     # -- album-level Dice-optimal selection (US-009) ----------------------------
 
@@ -912,7 +1059,7 @@ class SolutionPipeline:
         except Exception:
             noise_proba = np.zeros(n)
 
-        feats = np.zeros((n, 25), dtype=float)
+        feats = np.zeros((n, 26), dtype=float)
         for sid, positions in members.items():
             pos = sorted(positions, key=lambda j: int(ts_ns[j]))
             m = len(pos)
@@ -927,6 +1074,12 @@ class SolutionPipeline:
             caps = [parse_caption(raw[j]) if isinstance(raw[j], str) else {} for j in pos]
             t_ids = [str(c.get("<TITLE>", "")) for c in caps]
             cluster_size = Counter(t_ids)
+            # Diagnostic 2026-12-09: true keys are ~2x more likely to be the
+            # LAST photo of their title-cluster (12.8% vs 6.3% key rate) —
+            # the milestone is the culmination shot of a moment.
+            last_occurrence: dict[str, int] = {}
+            for r_local, t in enumerate(t_ids):
+                last_occurrence[t] = r_local
             gaps_prev = [np.nan] + [
                 (ts_ns[pos[j]] - ts_ns[pos[j - 1]]) / 1e9
                 if valid_ts[pos[j]] and valid_ts[pos[j - 1]] else np.nan
@@ -974,6 +1127,7 @@ class SolutionPipeline:
                     float(len(str(c.get("<GIST>", "")))),
                     float(len(labels[j])),
                     float(noise_proba[j]),
+                    1.0 if r == last_occurrence[t_ids[r]] else 0.0,
                 ]
         return feats
 

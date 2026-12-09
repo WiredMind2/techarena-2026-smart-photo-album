@@ -240,6 +240,44 @@ def fit_type_photo_model(albums: list[pd.DataFrame]):
     return vec, clf
 
 
+def fit_burst_model(albums: list[pd.DataFrame], pipe) -> object:
+    """Burst keyness model (US-011): HGB over burst features, label =
+    burst contains >=1 true key.  Bursts/groupings come from the
+    pipe's predicted stories (ranker-independent); fixed hyperparameters.
+    Returns the fitted model (shipped as burst_model.pkl)."""
+    from sklearn.ensemble import HistGradientBoostingClassifier
+
+    X_rows, y_rows = [], []
+    for df in albums:
+        cols = resolve_columns(df)
+        labels_map = resolve_labels(df)
+        s1_scores = _burst_scores_for(df, cols, pipe)
+        pred = pipe.process_album(df[list(cols.values())])
+        story_ids = pred["story_id"].to_numpy(str)
+        bursts, feats = pipe._burst_feature_matrix(df, cols, story_ids, s1_scores)
+        true_keys = df[labels_map["key_photo"]].to_numpy(str)
+        for burst, feat in zip(bursts, feats):
+            X_rows.append(feat)
+            y_rows.append(1 if any(true_keys[j] == "Y" for j in burst) else 0)
+    if len(set(y_rows)) < 2:
+        raise ValueError("burst model has a single class")
+    clf = HistGradientBoostingClassifier(
+        max_depth=3, learning_rate=0.05, max_iter=200,
+        min_samples_leaf=50, l2_regularization=1.0, early_stopping=False,
+        random_state=0,
+    )
+    clf.fit(np.array(X_rows, dtype=float), np.array(y_rows))
+    return clf
+
+
+def _burst_scores_for(df: pd.DataFrame, cols: dict, pipe):
+    """Stage-1 scores for a df using the pipe's ranker (helper for the
+    burst trainer; the serving path computes the same via _select_key_photos)."""
+    sub_labels = df[cols["labels"]].tolist() if "labels" in cols else None
+    texts = key_photo_texts(df[cols["caption"]].tolist(), sub_labels)
+    return pipe.key_ranker.predict_proba(pipe.key_vectorizer.transform(texts))[:, 1]
+
+
 def fit_noise_model(albums: list[pd.DataFrame]):
     """Per-photo noise classifier (US-006): text + Labels -> P(noise).
 
