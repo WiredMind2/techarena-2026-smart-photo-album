@@ -41,6 +41,12 @@ Lever closures (2026-12-09 afternoon): segmentation re-grid after noise marking 
 
 **Campaign state after all scheduled levers: best = 70.0 (Submission 58088, sha 22023e4b…). All levers measured and closed.**
 
+## E2 adopted (2026-12-09 ~18:40 CET) — the big segmentation win
+
+**Learned boundary model + noise-first ordering: paired CV +7.44 ± 0.84 (>2 SE), segmentation 73.3 → 95.84.** The first implementation scored −7.90 because noise-first marking severed the consecutive-pair chain at every marked photo (~9% of rows → shredded stories); the fix pairs across marked rows (segment the non-noise subsequence), in BOTH trainer and serving. Threshold sweep 0.5/0.35/0.65 all >2 SE (seg 95.84/95.84/95.64); 0.5 kept. Artifact: `pipeline_data/boundary_model.pkl` (10th artifact), fitted on all 40 albums; gates pass (12.3 MB, sha `5ee0f845…`, isolated 10k run 3.9 s / 204 MB).
+
+**Queued: submit at the 00:00 Warsaw reset** (today's 5 slots used; CV predicts total ≈ 74.0, server ≈ 73.4–74.5 with the ~0.85 transfer slope). Next experiment after that submission: refit stage-2/type/count on the NEW segmentation groupings — the current stage-2 model was trained on old-segmentation stories, and the pair-CV gain was measured with that mismatch in place, so a refit could add more.
+
 ## D1 forensic diagnostic (2026-12-09, `src/d1_forensic.py`, held-out folds) — prices the 100/100 campaign
 
 - **Miss buckets** (4,845 true keys): ranked_below_cut **48.4%**, unmatched_story 5.6%, selection_rule 1.9%, noise_marked 1.0%; ~43% correctly picked. → The ranker is the dominant recoverable bucket; segmentation residual is small; suppression/noise negligible.
