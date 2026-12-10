@@ -61,6 +61,12 @@ Night CV: **ctx +1.27 ± 0.33, ctx_delta +1.43 ± 0.32 (>2 SE, >+0.3); confirmat
 
 OOF per-category key-rate priors, REST_ENTITY features, story-type-conditional rank: **+0.016 ± 0.075 total paired delta (t = +0.2) — flat.** Highlights +0.039 ± 0.187. The shipped 28-column stage-2 matrix stays; the lane is closed. Harness calibration verified (base hl 46.54 matches the shipped anchor).
 
+## A' + P0 (2026-12-10 morning, `src/aprime_cv.py` / `eval_out/aprime_results.txt`)
+
+- **A' story-contrastive burst ranker: KILLED** — pointwise −2.79 ± 0.52, pairwise −3.40 ± 0.46 vs the shipped per-photo two-stage selection. The burst-level TF-IDF models cannot match the per-photo stage-2 scores. (2 variants < +0.2 → kill-rule.)
+- **P0 Bayes-ceiling probe: 88% label agreement** on 3,135 held-out bursts with a >0.9-cosine near-duplicate train burst (base key rate ~15%) — a near-duplicate burst is ~7× more likely to hold a key. Signal exists but the learned models fail to exploit it; a k-NN burst keyness classifier is the direct test of that mechanism.
+- Transformer feasibility (Lane T): FEASIBLE — bert-tiny int8 ONNX 4.4 MB, 6 s/10k, 17 min fine-tune.
+
 ## Lane A (D5 seg taxonomy) findings — 2026-12-09 evening (`src/lane_a_REPORT.md`)
 
 The remaining 4.16 seg points, measured with counterfactuals: merges +0.96, strays +0.90, noise errors +1.71, interleaved-same-POI ~+0.6 (unrecoverable). Failed-boundary signature: gap med 306 s, model proba med 0.924 (confidently wrong — threshold tuning is a measured dead end), POI change only 52% vs 98% at true boundaries. **Actionable: the same-POI long-gap guard (poi unchanged AND gap > 1200 s → cut) fixes 10/20 POI-revisit merges with 0.03% within-link collateral ≈ +0.55–0.9 corpus seg points — the first post-reset experiment.** Noise errors (+1.71) need noise-model features, not threshold moves (FP-heavy and FN-heavy albums are disjoint). Strays (+0.90): NP=NT+1 detector, fold fragments post-pass.

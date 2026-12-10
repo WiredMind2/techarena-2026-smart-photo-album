@@ -20,3 +20,4 @@ data/
 # Build artifacts
 submission.zip
 dist/
+.venv-tf/

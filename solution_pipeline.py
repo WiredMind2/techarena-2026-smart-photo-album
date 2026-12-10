@@ -746,6 +746,8 @@ class SolutionPipeline:
                 pre_marked = np.zeros(n, dtype=bool)
 
         boundary_model = getattr(self, "boundary_model", None)
+        if boundary_model is False:
+            boundary_model = None  # disabled sentinel: fall through to the rule path
         if boundary_model is None:
             boundary_model = self._load("boundary_model.pkl")
         if DEFAULTS["learned_boundaries"] and boundary_model is not None:
@@ -980,6 +982,8 @@ class SolutionPipeline:
         P(burst holds a key), the shot within each chosen burst is its
         LAST photo (measured 2x key lift)."""
         model = getattr(self, "burst_model", None)
+        if model is False:
+            return set()  # disabled sentinel
         if model is None:
             path = DATA_DIR / "burst_model.pkl"
             if not path.is_file():
@@ -1124,35 +1128,29 @@ class SolutionPipeline:
         lon = (pd.to_numeric(ordered[cols["lon"]], errors="coerce").to_numpy(dtype=float)
                if "lon" in cols else None)
 
-        rows = []
-        for i_prev, i in eligible:
-            gap = (ts_ns[i] - ts_ns[i_prev]) / 1e9
-            poi_ch = float(isinstance(poi[i_prev], str) and isinstance(poi[i], str)
-                           and poi[i_prev] != poi[i]) if poi is not None else 0.0
-            aoi_ch = float(isinstance(aoi[i_prev], str) and isinstance(aoi[i], str)
-                           and aoi[i_prev] != aoi[i]) if aoi is not None else 0.0
-            poicat_ch = float(isinstance(poicat[i_prev], str) and isinstance(poicat[i], str)
-                              and poicat[i_prev] != poicat[i]) if poicat is not None else 0.0
-            dist_ch = float(isinstance(district[i_prev], str) and isinstance(district[i], str)
-                            and district[i_prev] != district[i]) if district is not None else 0.0
-            city_ch = float(isinstance(city[i_prev], str) and isinstance(city[i], str)
-                            and city[i_prev] != city[i]) if city is not None else 0.0
-            lab_ch = float(isinstance(labels_col[i_prev], str) and isinstance(labels_col[i], str)
-                           and labels_col[i_prev] != labels_col[i]) if labels_col is not None else 0.0
-            d_km = 0.0
-            if lat is not None:
-                d_km = _haversine_km(lat[i_prev:i_prev + 1], lon[i_prev:i_prev + 1],
-                                     lat[i:i + 1], lon[i:i + 1])[0]
-                d_km = d_km if np.isfinite(d_km) else 0.0
-            cos = float(caption_vecs[i_prev].multiply(caption_vecs[i]).sum())
-            rows.append([
-                math.log1p(max(gap, 0.0)),
-                poi_ch, aoi_ch, poicat_ch, dist_ch, city_ch, lab_ch,
-                math.log1p(max(d_km, 0.0)),
-                cos,
-            ])
+        prev = np.array([pair[0] for pair in eligible], dtype=np.int64)
+        cur = np.array([pair[1] for pair in eligible], dtype=np.int64)
+        gap_s = (ts_ns[cur] - ts_ns[prev]) / 1e9
 
-        proba = boundary_model.predict_proba(np.array(rows, dtype=float))[:, 1]
+        def change_rate(arr):
+            if arr is None:
+                return np.zeros(len(cur))
+            a, b = arr[prev], arr[cur]
+            return np.array([(isinstance(x, str) and isinstance(y, str) and x != y)
+                             for x, y in zip(a, b)], dtype=float)
+
+        d_km = (np.zeros(len(cur)) if lat is None else
+                _haversine_km(lat[prev], lon[prev], lat[cur], lon[cur]))
+        d_km = np.where(np.isfinite(d_km), d_km, 0.0)
+        cos = np.asarray(caption_vecs[prev].multiply(caption_vecs[cur]).sum(axis=1)).ravel()
+
+        proba = boundary_model.predict_proba(np.column_stack([
+            np.log1p(np.clip(gap_s, 0.0, None)),
+            change_rate(poi), change_rate(aoi), change_rate(poicat),
+            change_rate(district), change_rate(city), change_rate(labels_col),
+            np.log1p(np.clip(d_km, 0.0, None)),
+            cos,
+        ]))[:, 1]
         thresh = float(DEFAULTS["boundary_threshold"])
         for (i_prev, i), pr in zip(eligible, proba):
             if pr >= thresh:
@@ -1170,6 +1168,8 @@ class SolutionPipeline:
     ) -> np.ndarray | None:
         """Stage-2 P(key) per photo; None when the artifact is absent."""
         model = getattr(self, "stage2_model", None)
+        if model is False:
+            return None  # disabled sentinel: fold-fitted runs turn stage-2 off
         if model is None:
             path = DATA_DIR / "stage2_model.pkl"
             if not path.is_file():
