@@ -38,6 +38,7 @@ from sklearn.linear_model import PoissonRegressor
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from solution_pipeline import (  # noqa: E402
+    parse_caption,
     resolve_columns,
     _parse_timestamps,
     _safe_str,
@@ -102,20 +103,67 @@ def fit_type_model(albums: list[pd.DataFrame]):
     return vec, clf, prior
 
 
-def fit_count_model(albums: list[pd.DataFrame]):
-    sizes, keys = [], []
+def fit_count_model(albums: list[pd.DataFrame], noise_vectorizer=None,
+                    noise_model=None):
+    """Per-story key-count model: HGB-Poisson on 6 per-story features
+    (adopted 2026-12-10: the Lane D HGB probe captured the count-only
+    ceiling; the single-feature Poisson was measured under-bar).
+
+    Feature contract (serving side ``solution_pipeline._story_key_counts``
+    must build the SAME rows in the same order):
+      [log1p(size), distinct POI count, log1p(duration s),
+       story-type hashed ordinal, mean P(noise), distinct title-cluster count]
+    """
+    import hashlib
+
+    rows, ys = [], []
     for df in albums:
+        cols = resolve_columns(df)
         labels = resolve_labels(df)
         tmp = df.reset_index(drop=True)
+        ts_ns, valid = _parse_timestamps(tmp[cols["timestamp"]])
+        sub_labels = ([_safe_str(v) for v in tmp[cols["labels"]].tolist()]
+                      if "labels" in cols else None)
+        if noise_vectorizer is not None and noise_model is not None:
+            try:
+                noise_proba = noise_model.predict_proba(noise_vectorizer.transform(
+                    key_photo_texts(tmp[cols["caption"]].tolist(), sub_labels)))[:, 1]
+            except Exception:
+                noise_proba = np.zeros(len(tmp))
+        else:
+            noise_proba = np.zeros(len(tmp))
+        caps = [parse_caption(c) if isinstance(c, str) else {}
+                for c in tmp[cols["caption"]].tolist()]
+        titles = [str(c.get("<TITLE>", "")) for c in caps]
+        poi = tmp[cols["poi"]].tolist() if "poi" in cols else [""] * len(tmp)
         for sid, grp in tmp.groupby(labels["story_id"], sort=False):
             if sid == NOISE_ID:
                 continue
-            sizes.append(len(grp))
-            keys.append(int((grp[labels["key_photo"]] == "Y").sum()))
-    # Feature contract: [log1p(size)] (serving side must match exactly).
-    X = np.array([[np.log1p(s)] for s in sizes], dtype=float)
-    y = np.array(keys, dtype=float)
-    reg = PoissonRegressor(alpha=1.0, max_iter=500)
+            idx = grp.index.to_numpy()
+            size = len(idx)
+            poi_n = len({_safe_str(poi[j]) for j in idx} - {""})
+            vts = [int(ts_ns[j]) for j in idx if valid[j]]
+            dur = (max(vts) - min(vts)) / 1e9 if len(vts) >= 2 else 0.0
+            t_ord = int(hashlib.md5(
+                _safe_str(grp[labels["story_type"]].iloc[0]).lower().encode()
+            ).hexdigest(), 16) % 19
+            n_titles = len({titles[j] for j in idx} - {""})
+            rows.append([
+                np.log1p(size),
+                float(poi_n),
+                np.log1p(max(dur, 0.0)),
+                float(t_ord),
+                float(np.mean(noise_proba[idx])),
+                float(n_titles),
+            ])
+            ys.append(int((grp[labels["key_photo"]] == "Y").sum()))
+    X = np.array(rows, dtype=float)
+    y = np.array(ys, dtype=float)
+    from sklearn.ensemble import HistGradientBoostingRegressor
+    reg = HistGradientBoostingRegressor(
+        loss="poisson", max_depth=3, learning_rate=0.05, max_iter=200,
+        min_samples_leaf=50, l2_regularization=1.0, early_stopping=False,
+        random_state=0)
     reg.fit(X, y)
     return reg
 

@@ -635,23 +635,54 @@ def _predict_story_types(
 # ------------------------------------------------------------ key photos ----
 
 
-def _story_key_counts(story_ids: np.ndarray, count_model) -> dict[str, int]:
-    """Keys per story: trained count model if present, else size-based rate."""
+def _story_key_counts(story_ids: np.ndarray, count_model, ordered=None,
+                      cols=None, ts_ns=None, valid_ts=None, noise_proba=None,
+                      titles=None) -> dict[str, int]:
+    """Keys per story: the trained count model (HGB-Poisson on the 6-feature
+    contract, fit_count_model docstring) when the context is available, else
+    the size-based rate.  The 6-feature contract needs the story context
+    (POI/duration/type/noise/titles) — the call sites pass what they have;
+    when absent, the rate fallback keeps the selection valid."""
     sizes = Counter(story_ids.tolist())
     sizes.pop(NOISE_ID, None)
     if not sizes:
         return {}
 
-    if count_model is not None:
+    counts = {}
+    if count_model is not None and ordered is not None and cols is not None             and ts_ns is not None and valid_ts is not None and noise_proba is not None             and titles is not None:
         try:
-            names = sorted(sizes)
-            # Feature contract: [log1p(size)] — raw size would overflow exp
-            # to inf for giant stories (inf -> rint -> INT_MIN -> clip 1).
-            X = np.array([[math.log1p(sizes[s])] for s in names], dtype=float)
+            members: dict[str, list[int]] = {}
+            for i, sid in enumerate(story_ids):
+                if sid != NOISE_ID:
+                    members.setdefault(sid, []).append(i)
+            names = sorted(members)
+            rows = []
+            for sid in names:
+                pos = members[sid]
+                size = len(pos)
+                poi_vals = (ordered[cols["poi"]].iloc[pos].astype(str)
+                            if "poi" in cols else pd.Series([""] * size))
+                poi_n = len(set(poi_vals) - {""})
+                vts = [int(ts_ns[j]) for j in pos if valid_ts[j]]
+                dur = (max(vts) - min(vts)) / 1e9 if len(vts) >= 2 else 0.0
+                modal = (ordered[cols["labels"]].iloc[pos].astype(str).mode()
+                         if "labels" in cols else pd.Series([""] * size))
+                t_ord = int(hashlib.md5(
+                    (modal.iloc[0] if len(modal) else "").lower().encode()
+                ).hexdigest(), 16) % 19
+                n_titles = len({titles[j] for j in pos} - {""})
+                rows.append([
+                    np.log1p(size),
+                    float(poi_n),
+                    np.log1p(max(dur, 0.0)),
+                    float(t_ord),
+                    float(np.mean(noise_proba[pos])),
+                    float(n_titles),
+                ])
             preds = np.nan_to_num(
-                np.asarray(count_model.predict(X), dtype=float),
-                nan=1.0,
-                posinf=DEFAULTS["key_max"],
+                np.asarray(count_model.predict(np.array(rows, dtype=float)),
+                           dtype=float),
+                nan=1.0, posinf=DEFAULTS["key_max"],
             )
             preds = preds * float(DEFAULTS["key_count_mult"])
             ks = np.clip(np.rint(preds).astype(int), 1, DEFAULTS["key_max"])
@@ -660,7 +691,6 @@ def _story_key_counts(story_ids: np.ndarray, count_model) -> dict[str, int]:
         except Exception:
             pass
 
-    counts = {}
     for sid, size in sizes.items():
         k = max(1, min(DEFAULTS["key_max"], int(round(size * DEFAULTS["key_rate"]))))
         counts[sid] = min(k, size)
@@ -832,7 +862,24 @@ class SolutionPipeline:
     ) -> np.ndarray:
         n = len(ordered)
 
-        counts = _story_key_counts(story_ids, self.count_model)
+        ts_cnt, valid_cnt = _parse_timestamps(ordered[cols["timestamp"]])
+        sub_labels_cnt = ([_safe_str(v) for v in ordered[cols["labels"]].tolist()]
+                          if "labels" in cols else None)
+        noise_proba_cnt = None
+        if self.noise_vectorizer is not None and self.noise_model is not None:
+            try:
+                noise_proba_cnt = self.noise_model.predict_proba(
+                    self.noise_vectorizer.transform(
+                        key_photo_texts(ordered[cols["caption"]].tolist(),
+                                        sub_labels_cnt)))[:, 1]
+            except Exception:
+                noise_proba_cnt = None
+        titles_cnt = [str(parse_caption(c).get("<TITLE>", "")) if isinstance(c, str) else ""
+                      for c in ordered[cols["caption"]].tolist()]
+        counts = _story_key_counts(
+            story_ids, self.count_model, ordered=ordered, cols=cols,
+            ts_ns=ts_cnt, valid_ts=valid_cnt, noise_proba=noise_proba_cnt,
+            titles=titles_cnt)
 
         members: dict[str, list[int]] = {}
         for i, sid in enumerate(story_ids):
@@ -1014,7 +1061,24 @@ class SolutionPipeline:
         per_story: dict[str, list[int]] = {}
         for b_idx, sid in enumerate(story_of_burst):
             per_story.setdefault(sid, []).append(b_idx)
-        counts = _story_key_counts(story_ids, self.count_model)
+        ts_cnt, valid_cnt = _parse_timestamps(ordered[cols["timestamp"]])
+        sub_labels_cnt = ([_safe_str(v) for v in ordered[cols["labels"]].tolist()]
+                          if "labels" in cols else None)
+        noise_proba_cnt = None
+        if self.noise_vectorizer is not None and self.noise_model is not None:
+            try:
+                noise_proba_cnt = self.noise_model.predict_proba(
+                    self.noise_vectorizer.transform(
+                        key_photo_texts(ordered[cols["caption"]].tolist(),
+                                        sub_labels_cnt)))[:, 1]
+            except Exception:
+                noise_proba_cnt = None
+        titles_cnt = [str(parse_caption(c).get("<TITLE>", "")) if isinstance(c, str) else ""
+                      for c in ordered[cols["caption"]].tolist()]
+        counts = _story_key_counts(
+            story_ids, self.count_model, ordered=ordered, cols=cols,
+            ts_ns=ts_cnt, valid_ts=valid_cnt, noise_proba=noise_proba_cnt,
+            titles=titles_cnt)
         for sid, b_idxs in per_story.items():
             k = counts.get(sid, 1)
             b_idxs_sorted = sorted(b_idxs, key=lambda b: -proba[b])
@@ -1273,7 +1337,24 @@ class SolutionPipeline:
         labels = ([_safe_str(v) for v in ordered[cols["labels"]].tolist()]
                   if "labels" in cols else [""] * n)
 
-        counts = _story_key_counts(story_ids, self.count_model)
+        ts_cnt, valid_cnt = _parse_timestamps(ordered[cols["timestamp"]])
+        sub_labels_cnt = ([_safe_str(v) for v in ordered[cols["labels"]].tolist()]
+                          if "labels" in cols else None)
+        noise_proba_cnt = None
+        if self.noise_vectorizer is not None and self.noise_model is not None:
+            try:
+                noise_proba_cnt = self.noise_model.predict_proba(
+                    self.noise_vectorizer.transform(
+                        key_photo_texts(ordered[cols["caption"]].tolist(),
+                                        sub_labels_cnt)))[:, 1]
+            except Exception:
+                noise_proba_cnt = None
+        titles_cnt = [str(parse_caption(c).get("<TITLE>", "")) if isinstance(c, str) else ""
+                      for c in ordered[cols["caption"]].tolist()]
+        counts = _story_key_counts(
+            story_ids, self.count_model, ordered=ordered, cols=cols,
+            ts_ns=ts_cnt, valid_ts=valid_cnt, noise_proba=noise_proba_cnt,
+            titles=titles_cnt)
         members: dict[str, list[int]] = {}
         for i, sid in enumerate(story_ids):
             if sid != NOISE_ID:

@@ -110,6 +110,53 @@ def fit_upgraded_count_model(albums: list[pd.DataFrame], noise_vectorizer,
     return model
 
 
+def fit_hgb_count_model(albums: list[pd.DataFrame], noise_vectorizer, noise_model):
+    """HGB-Poisson variant of the upgraded count model (Lane D revisit probe).
+    Same features, same labels; HistGradientBoostingRegressor(loss='poisson')
+    with fixed hyperparameters (no tuning)."""
+    from sklearn.ensemble import HistGradientBoostingRegressor
+
+    rows, ys = [], []
+    for df in albums:
+        cols = sp.resolve_columns(df)
+        labels = resolve_labels(df)
+        tmp = df.reset_index(drop=True)
+        ts_ns, valid = sp._parse_timestamps(tmp[cols["timestamp"]])
+        sub_labels = ([sp._safe_str(v) for v in tmp[cols["labels"]].tolist()]
+                      if "labels" in cols else None)
+        try:
+            noise_proba = noise_model.predict_proba(noise_vectorizer.transform(
+                sp.key_photo_texts(tmp[cols["caption"]].tolist(), sub_labels)))[:, 1]
+        except Exception:
+            noise_proba = np.zeros(len(tmp))
+        caps = [sp.parse_caption(c) if isinstance(c, str) else {}
+                for c in tmp[cols["caption"]].tolist()]
+        titles = [str(c.get("<TITLE>", "")) for c in caps]
+        poi = tmp[cols["poi"]].tolist() if "poi" in cols else [""] * len(tmp)
+        for sid, grp in tmp.groupby(labels["story_id"], sort=False):
+            if sid == sp.NOISE_ID:
+                continue
+            idx = grp.index.to_numpy()
+            size = len(idx)
+            poi_n = len({sp._safe_str(poi[j]) for j in idx} - {""})
+            vts = [int(ts_ns[j]) for j in idx if valid[j]]
+            dur = (max(vts) - min(vts)) / 1e9 if len(vts) >= 2 else 0.0
+            t_ord = sp._stable_ordinal(sp._safe_str(grp[labels["story_type"]].iloc[0]),
+                                       TYPE_BUCKETS)
+            n_titles = len({titles[j] for j in idx} - {""})
+            rows.append(_feature_row(size, poi_n, dur, t_ord,
+                                     float(np.mean(noise_proba[idx])), n_titles))
+            ys.append(int((grp[labels["key_photo"]] == "Y").sum()))
+    X = np.array(rows, dtype=float)
+    y = np.array(ys, dtype=float)
+    model = HistGradientBoostingRegressor(
+        loss="poisson", max_depth=3, learning_rate=0.05, max_iter=200,
+        min_samples_leaf=50, l2_regularization=1.0, early_stopping=False,
+        random_state=0)
+    model.fit(X, y)
+    return model
+
+
 # --------------------------------------------------------- serving-side -----
 
 
@@ -241,7 +288,7 @@ def main() -> int:
     if smoke:
         folds = folds[:1]
 
-    arms = ("base", "up", "oracle")
+    arms = ("base", "up", "hgb", "oracle")
     totals = {a: {} for a in arms}
     hls = {a: {} for a in arms}
     err = {a: {"over": 0, "under": 0, "exact": 0} for a in arms}
@@ -267,6 +314,8 @@ def main() -> int:
         pipe.stage2_model = fit_stage2_model(train_albums, arts, pipe)
         up_model = fit_upgraded_count_model(train_albums, arts["noise_vectorizer"],
                                             arts["noise_model"])
+        hgb_model = fit_hgb_count_model(train_albums, arts["noise_vectorizer"],
+                                        arts["noise_model"])
 
         for i in test_idx:
             p, album = albums[i]
@@ -306,6 +355,17 @@ def main() -> int:
             s1 = score_album(pred_up, album)
             totals["up"][stem] = 100 * s1["total"]
             hls["up"][stem] = 100 * s1["highlights"]
+
+            # --- HGB-Poisson count arm (Lane D revisit probe) ---
+            counts_hgb = _upgraded_counts(pipe, ctx, ordered, cols, story_ids_o,
+                                          types_o, hgb_model)
+            key_out_hgb = np.full(len(ordered), sp.NOT_KEY, dtype=object)
+            key_out_hgb[order] = _select_flags(ctx, counts_hgb, len(ordered))
+            pred_hgb = pred.copy()
+            pred_hgb["key_photo"] = key_out_hgb
+            s_hgb = score_album(pred_hgb, album)
+            totals["hgb"][stem] = 100 * s_hgb["total"]
+            hls["hgb"][stem] = 100 * s_hgb["highlights"]
 
             # --- oracle arm ---
             true_ids = album["story_id"].to_numpy(str)
@@ -354,7 +414,7 @@ def main() -> int:
               f"keys_picked={keys_sum[a]}")
     print(f"true keys in matched stories: {keys_true_sum}")
 
-    for cand in ("up", "oracle"):
+    for cand in ("up", "hgb", "oracle"):
         deltas = np.array([totals[cand][s] - totals["base"][s] for s in stems])
         mean = float(deltas.mean())
         se = float(deltas.std(ddof=1) / np.sqrt(len(deltas)))
