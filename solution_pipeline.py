@@ -548,6 +548,14 @@ def caption_feature_text(raw: object) -> str:
 # ------------------------------------------------------------ story types ---
 
 
+# Lexicons from the L0 shortcut audit (2026-12-10, src/lane_l0_REPORT.md):
+# defect words strongly anti-correlate with keys (0.04-0.22x), emotion/interaction
+# words strongly mark keys (2.3-5.6x).  Counts feed the stage-2 ranker.
+_DEFECT_WORDS = ("blurred", "tilted", "grainy", "focus", "screen", "blur")
+_EMOTION_WORDS = ("laughing", "smiling", "pose", "toast", "selfie", "clap",
+                  "laugh", "smile", "waving", "cheering")
+
+
 def _caption_tokens(text: object) -> set[str]:
     if not isinstance(text, str):
         return set()
@@ -1035,7 +1043,72 @@ class SolutionPipeline:
                 out[j] = f"{texts[j]} | PREV {prev_t} | NEXT {next_t}"
         return out
 
-    # -- album-level Dice-optimal selection (US-009) ----------------------------
+    # -- transformer ranker input builder (US-014 / L1) ---------------------------
+
+    def build_ranker_inputs(
+        self,
+        ordered: pd.DataFrame,
+        cols: dict[str, str],
+        story_ids: np.ndarray,
+    ) -> list[str]:
+        """Per-shot transformer input strings.  Train and serve MUST share
+        this.  Format: "{TITLE} . {GIST} | ctx prev: {prev burst title} ;
+        next: {next burst title} ; diff: {GIST tokens not shared by the
+        shot's title-cluster siblings}" — the sibling-delta clause is where
+        burst shots differ (siblings differ by one GIST clause; keys are the
+        sole key of their burst)."""
+        n = len(ordered)
+        ts_ns, valid_ts = _parse_timestamps(ordered[cols["timestamp"]])
+        raw = ordered[cols["caption"]].tolist()
+        caps = [parse_caption(c) if isinstance(c, str) else {} for c in raw]
+        titles = [str(c.get("<TITLE>", "")) for c in caps]
+        gists = [str(c.get("<GIST>", "")) for c in caps]
+        gist_tokens = [_caption_tokens(g) for g in gists]
+
+        members: dict[str, list[int]] = {}
+        for i, sid in enumerate(story_ids):
+            if sid != NOISE_ID:
+                members.setdefault(sid, []).append(i)
+
+        result = [""] * n
+        for sid, positions in members.items():
+            pos = sorted(positions, key=lambda j: int(ts_ns[j]))
+            # bursts: runs of consecutive same-title shots (time order)
+            bursts: list[list[int]] = []
+            burst_title: list[str] = []
+            for j in pos:
+                if bursts and burst_title[-1] == titles[j]:
+                    bursts[-1].append(j)
+                else:
+                    bursts.append([j])
+                    burst_title.append(titles[j])
+            burst_idx_of = {}
+            for b_idx, b in enumerate(bursts):
+                for j in b:
+                    burst_idx_of[j] = b_idx
+            rows_by_title: dict[str, set[int]] = {}
+            for j in pos:
+                rows_by_title.setdefault(titles[j], set()).add(j)
+
+            for b_idx, b in enumerate(bursts):
+                prev_t = burst_title[b_idx - 1] if b_idx > 0 else ""
+                next_t = burst_title[b_idx + 1] if b_idx + 1 < len(bursts) else ""
+                for j in b:
+                    siblings: set[str] = set()
+                    for other_j in rows_by_title.get(titles[j], ()):
+                        if other_j != j:
+                            siblings |= gist_tokens[other_j]
+                    delta = sorted(gist_tokens[j] - siblings)[:12]
+                    ctx = (f"prev: {prev_t} ; next: {next_t} ; "
+                           f"diff: {' '.join(delta)}")
+                    result[j] = f"{titles[j]} . {gists[j]} | ctx {ctx}"
+        # Noise rows: bare body (no context)
+        for j in range(n):
+            if not result[j]:
+                result[j] = f"{titles[j]} . {gists[j]}"
+        return result
+
+    # -- album-level Dice-optimal selection (US-009) ----------------------------    # -- album-level Dice-optimal selection (US-009) ----------------------------
 
     def _pick_dice_optimal(
         self,
@@ -1213,7 +1286,7 @@ class SolutionPipeline:
         except Exception:
             noise_proba = np.zeros(n)
 
-        feats = np.zeros((n, 28), dtype=float)
+        feats = np.zeros((n, 31), dtype=float)
         for sid, positions in members.items():
             pos = sorted(positions, key=lambda j: int(ts_ns[j]))
             m = len(pos)
@@ -1303,6 +1376,11 @@ class SolutionPipeline:
                     1.0 if r == last_occurrence[t_ids[r]] else 0.0,
                     float(n_delta_tokens[r]),
                     float(delta_char_len[r]),
+                    float(sum(1 for w in _DEFECT_WORDS
+                              if w in gist_tokens[r])),
+                    float(sum(1 for w in _EMOTION_WORDS
+                              if w in gist_tokens[r])),
+                    float(np.log1p(len(gist_tokens[r]))),
                 ]
         return feats
 
