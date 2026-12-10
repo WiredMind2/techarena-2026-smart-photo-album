@@ -57,6 +57,10 @@ Night CV: **ctx +1.27 ± 0.33, ctx_delta +1.43 ± 0.32 (>2 SE, >+0.3); confirmat
 
 **Learned boundary model + noise-first ordering: paired CV +7.44 ± 0.84 (>2 SE), segmentation 73.3 → 95.84.** The first implementation scored −7.90 because noise-first marking severed the consecutive-pair chain at every marked photo (~9% of rows → shredded stories); the fix pairs across marked rows (segment the non-noise subsequence), in BOTH trainer and serving. Threshold sweep 0.5/0.35/0.65 all >2 SE (seg 95.84/95.84/95.64); 0.5 kept. Artifact: `pipeline_data/boundary_model.pkl` (10th artifact), fitted on all 40 albums; gates pass (12.3 MB, sha `5ee0f845…`, isolated 10k run 3.9 s / 204 MB).
 
+## Lane L0b (cheap engineered features) — REJECTED (2026-12-10, `src/lane_l0b_REPORT.md`)
+
+Story-centroid cosines, prev/next novelty, modal-title similarity, burst-relative features: **−0.113 ± 0.124 paired total — flat, under both bars.** Lane closed.
+
 ## Same-POI long-gap guard — REJECTED (2026-12-10 morning, paired CV)
 
 Lane A's chain-level counterfactual predicted +0.5–0.9 seg points; the full-system paired CV measures **−1.50 ± 0.29**. Mechanism: cutting POI-same long-gap links creates NEW orphan fragments (each stray costs ~3.5–3.9 album pts per Lane A's own stray analysis) — the fragment penalty exceeds the merge savings. The learned-boundary configuration at threshold 0.5 is a measured local optimum; simple single-rule guards cannot improve it. Segmentation lane CLOSED (96.2 shipped; the residual ~4 pts needs the interleaved/noise solutions, both measured hard).
