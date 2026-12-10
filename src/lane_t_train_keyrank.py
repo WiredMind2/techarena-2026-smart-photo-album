@@ -27,7 +27,7 @@ EPOCHS = 3
 LR = 1e-4
 BATCH = 64
 SEED = 0
-HELD_OUT = 8  # first 8 sorted albums are fold 0's held-out set
+HELD_OUT = 8  # shots per held-out fold; fold = sys.argv[1] (0-4)
 
 
 def build_input(shots: list[dict], idx: int) -> str:
@@ -72,6 +72,7 @@ def shots_prev(j, burst_idx, n):
 
 
 def main() -> int:
+    fold = int(sys.argv[1]) if len(sys.argv) > 1 else 0
     import torch
     from torch.utils.data import DataLoader, Dataset
     from transformers import AutoModelForSequenceClassification, AutoTokenizer
@@ -82,7 +83,8 @@ def main() -> int:
     with open(ROOT / "eval_out" / "burst_dataset.pkl", "rb") as fh:
         dataset = pickle.load(fh)
     dataset = sorted(dataset, key=lambda b: (b["album"], b["story"]))
-    held_out_names = sorted({b["album"] for b in dataset})[:HELD_OUT]
+    all_names = sorted({b["album"] for b in dataset})
+    held_out_names = all_names[fold * HELD_OUT:(fold + 1) * HELD_OUT]
 
     def split(b):
         return "train" if b["album"] not in held_out_names else "heldout"
@@ -150,7 +152,7 @@ def main() -> int:
     out = {"scores": scores, "meta": ho_meta,
            "labels": [labels[i] for i in torch.nonzero(ho_mask).ravel().tolist()],
            "model": MODEL_NAME, "epochs": EPOCHS, "max_len": MAX_LEN}
-    out_path = ROOT / "eval_out" / "lane_t_oof_fold0.pkl"
+    out_path = ROOT / "eval_out" / f"lane_t_oof_fold{fold}.pkl"
     with open(out_path, "wb") as fh:
         pickle.dump(out, fh)
     print(f"saved {len(scores)} OOF scores -> {out_path}  total {time.time()-t0:.0f}s")
