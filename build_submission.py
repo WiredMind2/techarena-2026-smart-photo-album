@@ -57,6 +57,10 @@ if (data_dir / "type_vectorizer.pkl").is_file() or (data_dir / "type_model.pkl")
     if sp.type_vectorizer is None or sp.type_model is None:
         raise SystemExit("FAIL: type artifacts shipped but did not load")
     X = sp.type_vectorizer.transform(["breakfast with friends"])
+    if sp.type_char_vectorizer is not None:
+        from scipy.sparse import hstack as _hstack
+
+        X = _hstack([X, sp.type_char_vectorizer.transform(["breakfast with friends"])]).tocsr()
     sp.type_model.predict(X)
 if (data_dir / "count_model.pkl").is_file():
     if sp.count_model is None:
