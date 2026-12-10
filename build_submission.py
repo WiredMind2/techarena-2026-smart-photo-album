@@ -43,7 +43,7 @@ sys.path.insert(0, sys.argv[1])
 import numpy as np
 import pandas as pd
 from pathlib import Path
-from solution_pipeline import SolutionPipeline
+from solution_pipeline import SolutionPipeline, resolve_columns, key_photo_texts
 
 album = pd.read_csv(sys.argv[2], sep="\t")
 out_path = sys.argv[3]
@@ -62,6 +62,20 @@ if (data_dir / "type_vectorizer.pkl").is_file() or (data_dir / "type_model.pkl")
 
         X = _hstack([X, sp.type_char_vectorizer.transform(["breakfast with friends"])]).tocsr()
     sp.type_model.predict(X)
+# stage-2 activation check (the Opus-flagged silent-fallback risk): the
+# lazy disk path must produce a NON-None score vector with variance on a
+# real album processed through the full pipeline.
+_df_probe = pd.read_csv(sys.argv[4], sep="	").head(200)
+_pred_probe = sp.process_album(_df_probe)
+_cols = resolve_columns(_df_probe)
+_s1 = sp.key_ranker.predict_proba(sp.key_vectorizer.transform(
+    key_photo_texts(_df_probe[_cols["caption"]].tolist(),
+                       _df_probe[_cols["labels"]].tolist() if "labels" in _cols else None)))[:, 1]
+_s2 = sp._stage2_scores(_df_probe, _cols, _pred_probe["story_id"].to_numpy(str), _s1)
+if _s2 is None:
+    raise SystemExit("FAIL: stage-2 scores are None on the shipped zip (silent fallback)")
+if float(np.std(_s2)) < 0.01:
+    raise SystemExit(f"FAIL: stage-2 scores lack variance (std={float(np.std(_s2)):.4f})")
 if (data_dir / "count_model.pkl").is_file():
     if sp.count_model is None:
         raise SystemExit("FAIL: count_model shipped but did not load")
@@ -150,8 +164,10 @@ def isolated_check(album_csv: Path, out_csv: Path) -> dict:
         # cwd deliberately different from extract_dir and from the repo.
         cwd = tmp_path / "cwd"
         cwd.mkdir()
+        real_csv = ROOT / "train" / "athens.txt"
         cmd = [
-            sys.executable, "-I", str(runner), str(extract_dir), str(album_csv), str(out_csv),
+            sys.executable, "-I", str(runner), str(extract_dir), str(album_csv),
+            str(out_csv), str(real_csv),
         ]
         import os
 

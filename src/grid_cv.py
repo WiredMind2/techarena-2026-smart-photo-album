@@ -27,6 +27,9 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
+from scipy.sparse import hstack
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
@@ -68,6 +71,7 @@ def main() -> int:
         # the same way on all 40; the boundary model keeps word-only cosines
         word_vec = arts["type_vectorizer"]
         from sklearn.feature_extraction.text import TfidfVectorizer
+        from sklearn.linear_model import LogisticRegression
         from scipy.sparse import hstack as _h
         char_vec = TfidfVectorizer(analyzer="char_wb", ngram_range=(3, 5),
                                    sublinear_tf=True, min_df=2, max_features=200000)
@@ -77,7 +81,7 @@ def main() -> int:
             labels = sp.resolve_labels(df) if hasattr(sp, "resolve_labels") else                 __import__("train_models").resolve_labels(df)
             sub = df.reset_index(drop=True)
             for sid, grp in sub.groupby(labels["story_id"], sort=False):
-                if sid == NOISE:
+                if sid == 'Noise':
                     continue
                 pooled.append(" ".join(sp.caption_feature_text(v)
                                        for v in grp[cols["caption"]]))
