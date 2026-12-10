@@ -564,6 +564,7 @@ def _predict_story_types(
     prior_type: str | None,
     type_photo_vectorizer=None,
     type_photo_model=None,
+    type_char_vectorizer=None,
 ) -> np.ndarray:
     """One type per story, assigned to every photo of the story."""
     captions = ordered[cols["caption"]]
@@ -607,6 +608,10 @@ def _predict_story_types(
             ]
         try:
             matrix = type_vectorizer.transform(pooled)
+            if type_char_vectorizer is not None:
+                from scipy.sparse import hstack as _hstack
+
+                matrix = _hstack([matrix, type_char_vectorizer.transform(pooled)]).tocsr()
             preds = type_model.predict(matrix)
             types = dict(zip(stories.keys(), (str(p) for p in preds)))
         except Exception:
@@ -670,6 +675,8 @@ class SolutionPipeline:
         self.noise_model = self._load("noise_model.pkl")
         self.type_photo_vectorizer = self._load("type_photo_vectorizer.pkl")
         self.type_photo_model = self._load("type_photo_model.pkl")
+        self.type_char_vectorizer = self._load("type_char_vectorizer.pkl")
+        self.boundary_vectorizer = self._load("boundary_vectorizer.pkl")
         self.prior_type = self._load_prior()
         self.type_fallbacks_used = 0  # diagnostics, harmless on the server
 
@@ -760,6 +767,7 @@ class SolutionPipeline:
             self.type_vectorizer, self.type_model, self.prior_type,
             getattr(self, "type_photo_vectorizer", None),
             getattr(self, "type_photo_model", None),
+            getattr(self, "type_char_vectorizer", None),
         )
 
         key_photo = self._select_key_photos(ordered, story_ids, cols)
@@ -1096,7 +1104,8 @@ class SolutionPipeline:
 
         raw = ordered[cols["caption"]].tolist()
         texts = [caption_feature_text(c) for c in raw]
-        caption_vecs = caption_vectorizer.transform(texts)  # L2-normalized rows
+        boundary_vectorizer = getattr(self, "boundary_vectorizer", None) or caption_vectorizer
+        caption_vecs = boundary_vectorizer.transform(texts)  # L2-normalized rows
 
         city = (ordered[cols["city"]].astype("object").to_numpy()
                 if "city" in cols else None)
