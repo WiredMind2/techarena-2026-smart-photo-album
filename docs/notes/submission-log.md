@@ -77,6 +77,14 @@ OOF per-category key-rate priors, REST_ENTITY features, story-type-conditional r
 - **P0 Bayes-ceiling probe: 88% label agreement** on 3,135 held-out bursts with a >0.9-cosine near-duplicate train burst (base key rate ~15%) — a near-duplicate burst is ~7× more likely to hold a key. Signal exists but the learned models fail to exploit it; a k-NN burst keyness classifier is the direct test of that mechanism.
 - Transformer feasibility (Lane T): FEASIBLE — bert-tiny int8 ONNX 4.4 MB, 6 s/10k, 17 min fine-tune.
 
+## Transformer lane — STOPPED by its own gate (2026-12-10, `src/lane_t_stage2_delta_v3.py`)
+
+The fold-0 gate (Opus L1 pre-written rule): the fine-tuned bert-tiny score (tf_auc 0.701 — it HAS ranking signal) added as stage-2 column 29 makes the ranking **worse**: Δhl −6.73, Δtotal −2.69 vs the 28-column base. The lane is closed per the pre-written stop-rule (<+0.5 stop).
+
+Likely mechanism: the fold-0 fine-tune's in-sample scores on the train rows (sharp) vs the OOF scores on held-out rows (softer) — the distribution mismatch degrades the HGB's splits on that feature. The Opus-flagged second-order leak, now measured. The fixes (bagged serving scores, Platt recalibration) are documented in the lane plan but the gate's negative result says the expected gain does not justify further build under the deadline.
+
+**Campaign conclusion: server best 76.0 (Submission 58207).** The highlights term resists every measured approach: per-photo TF-IDF (2.5/55 pp captured), burst-level text (−2.8/−3.4), coarse burst keyness (−2.34), SCENE features (flat), delta-text (marginal), context windows (+1.27, adopted), the transformer (−2.69), count calibration (dead), Dice-greedy (−1.02), and the shot-choice signal is dominated by the beat-last artifact (62.5% of keys) which the two-stage selection partially captures via is_last_in_cluster. The honest metadata-only ceiling appears to be highlights ~50-55, total ~77-78.
+
 ## Lane A (D5 seg taxonomy) findings — 2026-12-09 evening (`src/lane_a_REPORT.md`)
 
 The remaining 4.16 seg points, measured with counterfactuals: merges +0.96, strays +0.90, noise errors +1.71, interleaved-same-POI ~+0.6 (unrecoverable). Failed-boundary signature: gap med 306 s, model proba med 0.924 (confidently wrong — threshold tuning is a measured dead end), POI change only 52% vs 98% at true boundaries. **Actionable: the same-POI long-gap guard (poi unchanged AND gap > 1200 s → cut) fixes 10/20 POI-revisit merges with 0.03% within-link collateral ≈ +0.55–0.9 corpus seg points — the first post-reset experiment.** Noise errors (+1.71) need noise-model features, not threshold moves (FP-heavy and FN-heavy albums are disjoint). Strays (+0.90): NP=NT+1 detector, fold fragments post-pass.

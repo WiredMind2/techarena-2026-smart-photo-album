@@ -155,7 +155,12 @@ def main() -> int:
     out_path = ROOT / "eval_out" / f"lane_t_oof_fold{fold}.pkl"
     with open(out_path, "wb") as fh:
         pickle.dump(out, fh)
-    print(f"saved {len(scores)} OOF scores -> {out_path}  total {time.time()-t0:.0f}s")
+    model_path = ROOT / "eval_out" / f"lane_t_model_fold{fold}.pt"
+    torch.save(model.state_dict(), model_path)
+    tok_path = ROOT / "eval_out" / f"lane_t_tokenizer_fold{fold}"
+    tokenizer.save_pretrained(tok_path)
+    print(f"saved {len(scores)} OOF scores -> {out_path}  model -> {model_path.name}  "
+          f"total {time.time()-t0:.0f}s")
     return 0
 
 
