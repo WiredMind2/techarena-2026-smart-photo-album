@@ -43,6 +43,7 @@ sys.path.insert(0, sys.argv[1])
 import numpy as np
 import pandas as pd
 from pathlib import Path
+import solution_pipeline as _spmod
 from solution_pipeline import SolutionPipeline, resolve_columns, key_photo_texts
 
 album = pd.read_csv(sys.argv[2], sep="\t")
@@ -79,7 +80,21 @@ if float(np.std(_s2)) < 0.01:
 if (data_dir / "count_model.pkl").is_file():
     if sp.count_model is None:
         raise SystemExit("FAIL: count_model shipped but did not load")
-    sp.count_model.predict([[float(np.log1p(10))]])
+    # the 6-feature contract (US-010): exercise the real serving function,
+    # not a bare predict with a stale row shape
+    _n_probe = 12
+    _cnt = _spmod._story_key_counts(
+        np.array(["s0"] * _n_probe, dtype=object), sp.count_model,
+        ordered=pd.DataFrame({"caption": ["<TITLE>trip</TITLE> rest"] * _n_probe,
+                              "labels": ["City Walk"] * _n_probe,
+                              "poi": ["poiA"] * _n_probe}),
+        cols={"caption": "caption", "labels": "labels", "poi": "poi"},
+        ts_ns=np.arange(_n_probe, dtype=np.int64) * 60 * 10**9,
+        valid_ts=np.ones(_n_probe, dtype=bool),
+        noise_proba=np.full(_n_probe, 0.05),
+        titles=["trip"] * _n_probe)
+    if not _cnt or _cnt.get("s0", 0) < 1:
+        raise SystemExit(f"FAIL: count model unusable on the 6-feature contract: {_cnt}")
 if (data_dir / "key_ranker.pkl").is_file():
     if sp.key_vectorizer is None or sp.key_ranker is None:
         raise SystemExit("FAIL: key artifacts shipped but did not load")
