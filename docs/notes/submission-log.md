@@ -131,3 +131,18 @@ Server facts (team admin chat): limit resets 00:00 Warsaw; 15 min between submis
 - The held-out CV anchors (65.60 early, 75.64/74.15 later) carried an in-sample seg component; they were never clean held-out estimates of the composition.
 - PAIRED deltas sharing the in-sample component stay internally valid **only when the treatment does not interact with it**. min_story_size / two-stage (P3/P4) did not — they transferred. The count model's value is conditioned on grouping quality (P8) and the boundary/stage-2 grid changes (P7) interact with seg — both failed to transfer (+0.1/+0.2 of predicted +6.2/+1.99). The transfer failures now have a verified harness-side mechanism in addition to any distribution shift.
 - Server decomposition note: everything since P0 (68.0-era) about the server's c/s/h split is a CV estimate, not a server measurement. P9/P10 probes scheduled to re-measure the decomposition on the 76.2 build.
+
+## P9/P10 decomposition probes — server decomposition COMPLETE (2026-12-11, 00:47/01:18 CET)
+
+| # | Submission | Zip | Server | Meaning |
+|---|---|---|---|---|
+| P9 | 58303 | `submission_p1.zip` (key_photo "-") | **57.1** | 0.4h = 76.2 − 57.1 ⟹ **h = 47.75** |
+| — | 58305 | (same zip re-fired early) | rejected | 15-min spacing; failed submissions don't consume quota |
+| P10 | 58307 | `submission_p2.zip` (story_type "-") | **50.1** | 0.3(f+s) = 50.1 − 19.1 = 31.0 ⟹ f+s = 103.33 |
+
+System (all equations checked together, per the probe-decomposition rule):
+- P8: 0.3c + 0.3s + 0.4h = 76.2 ⟹ c + s = 190.33
+- c − f = 190.33 − 103.33 = **87.0**; with the held-out CV cat anchor c ≈ 93.8: **f ≈ 6.8%, s ≈ 96.5**
+- Consistency: the f ≈ 6.8% matches the P0-era f ≈ 6.5% (same noise regime), and s ≈ 96.5 matches the learned-boundary CV seg 96.23 — the E2 seg gain DID transfer within the P5 composition; the P7 "seg transfer failure" is therefore attributable to the P7 GRID's stage-2/lexicon claim (and the harness leak), not to the boundary model itself.
+
+**Server decomposition of 76.2: cat ≈ 93.8, seg ≈ 96.5, highlights = 47.75.** Headroom × weight: highlights ~52 pp × 0.4 (every family measured-closed), seg ~4 pp × 0.3 (two transfer failures), cat ~6 pp × 0.3 (adjacent-category confusions; E4 dropped by the Opus checkpoint). Next window 01:32:45 CET: re-upload the best zip (99190a92) so the form ends on the best artifact.

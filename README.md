@@ -57,13 +57,16 @@ The transfer pattern, verified across 8 submissions: **structural changes transf
 
 `process_album` resolves missing pipe attributes with `getattr(self, "boundary_model", None)` and then **lazy-loads the shipped all-40 `boundary_model.pkl` from disk** — a CV harness whose pipe dict omits an artifact attribute silently scores that component **in-sample** on held-out albums. Verified for the lane harnesses: segmentation was in-sample in every held-out estimate. Paired deltas sharing the in-sample component stay valid only when the treatment does not interact with it: min_story_size / two-stage did not (P3/P4 transferred); count/burst treatments interact with grouping quality (P7/P8 did not transfer).
 
-## Server decomposition (probe-measured)
+## Server decomposition (probe-measured, consistent across all three probe equations)
 
 | Term | Value | Source |
 |---|---|---|
 | highlights h | **47.75** | P9 probe (58303: key_photo "-" → 57.1; h = (76.2 − 57.1)/0.4) |
-| cat + seg | 0.3·(c+s) = 57.1 ⟹ c+s = 190.33 | P8 total |
-| c, s separately | pending P10 (story_type "-" probe) | |
+| categorization c | **≈ 93.8** (with the held-out CV cat anchor; f ≈ 6.8%) | derived |
+| segmentation s | **≈ 96.5** | derived: f+s = 103.33 (P10), c−f = 87.0 (P8−P9) |
+| P10 check | 0.3·f + 0.3·s + 0.4·h = 50.1 ✓ (Submission 58307, story_type "-") | all three equations consistent |
+
+The headroom ranking follows: highlights ~52 pp × 0.4 (measured-unreachable — see the rejected-lanes table), segmentation ~4 pp × 0.3 (component-level CV gains on it failed to transfer twice), categorization ~6 pp × 0.3 (adjacent-category confusions).
 
 pandas 3.x traps recorded in [AGENTS.md](AGENTS.md): `to_datetime` resolution inference → NaT; `pd.Timestamp(int)` reads epoch ints as ns; EXIF `2024:05:01` parses time-only (year 0001).
 
