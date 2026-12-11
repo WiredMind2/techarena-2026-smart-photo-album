@@ -19,6 +19,7 @@ No `docs/agile/` existed; no archive. IDs scanned before minting: pack created e
 | [US-012](items/US-012.md) | Highlights campaign: every text-model family measured and closed | 8 | Done |
 | [US-013](items/US-013.md) | Context-window + delta-text features for the key ranker | 5 | Done |
 | [US-014](items/US-014.md) | Caption forensics: miss taxonomy, controlled rules, P12 server verdict | 8 | Done |
+| [US-015](items/US-015.md) | Cross-fitted transformer column in serving (tf32 seam) | 8 | In progress |
 
 US-001…US-009 done 2026-12-09. Server progression: **68.0 → 68.8 (min_story_size 4) → 70.0 (two-stage ranker)**; every submission attributed by paired-CV prediction (3/3 confirmed). Dead levers measured and closed: count multiplier, ranker C/min_df, noise threshold, noise-aware keys, Dice-optimal selection, re-dissolve, suppression change. Remaining ideas (small): type-voting diagnosis, segmentation re-grid after noise — both ≤ +0.3 expected.
 
