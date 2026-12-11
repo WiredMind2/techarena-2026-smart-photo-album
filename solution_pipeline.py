@@ -1640,6 +1640,7 @@ class SolutionPipeline:
             out[s:s + rows] = 1.0 / (1.0 + np.exp(-logits[:rows, 0].astype(float)))
         tf = np.asarray(out, dtype=float)
         tf[np.asarray(story_ids) == NOISE_ID] = 0.0
+        self._tf_std_last = float(np.std(tf))
         return tf
 
     def _stage2_feature_matrix(
