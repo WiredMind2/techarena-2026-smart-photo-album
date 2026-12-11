@@ -180,3 +180,5 @@ Serving integration (in parent, Opus-specified): embedded tokenizer + lazy cache
 **Next: the serving-exact replica gate (`src/tf_serving_replica.py`) — 40/40 vs the lane's per-album xfit totals — then the gates, then P14.** The transfer question is the open one: this is the P4 class (new signal as OOF-trained stage-2 features) at a larger margin than P8; only the server decides.
 
 | P14 | 2026-12-11 06:50 CET | `e47938ef…` (submission.zip; 22.2 MB, 15 data files) | pending | **BLOCKED by the daily quota** (58321 not accepted — 5/5 slots used; resets 00:00 CET Dec 12) | the US-015 tf32 build: replica 40/40, all gates pass, isolated 10k 24.5 s. Fire at the reset; if the verdict < 76.2, re-upload `best_submission_20261211.zip` in the next slot |
+
+**Eval-env verification (2026-12-11, primary source): the official topic description PDF states the eval environment includes "PyTorch 2.15.0 (CPU) and ONNX Runtime 1.31.1"** — extracted directly from `kit_dl/Poland_TechArena_2026_topic_description.pdf`. The tf32 seam's core assumption is primary-source confirmed; the 31-column fallback covers any residual risk.
