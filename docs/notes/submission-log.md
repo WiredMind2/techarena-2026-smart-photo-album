@@ -195,3 +195,13 @@ Chain of measurements after the int8-impact surprise (mean −1.653, 38/40 album
 5. The shipped `stage2_model.pkl` is refit on the final column (`src/train_stage2_finalcol.py`; the final column is computed by the shipped ORT path itself, so the training column == the serving column bit-for-bit). **P14 = zip `0f9cc5af…`** (22.2 MB, 15 data files, isolated 10k 15.4 s, 53 tests green, all gates pass).
 
 **P14's honest local delta is +0.965** (not the fold-column +2.62, not the confounded −1.66). At the reset it fires in slot 1; a verdict > 76.2 archives the zip, ≤ 76.2 re-uploads `best_submission_20261211.zip` in slot 2. The full-skip byte-identity (proven) makes a near-76.2 verdict interpretable: exactly 76.2 = the guard skipped tf on the server (or a sub-noise effect); clearly above = tf ran and helped; below = tf ran and hurt.
+
+## P14 — the FOURTH transfer failure; the transformer column is conclusively dead (2026-12-12, 00:05 CET)
+
+**P14: Submission 58400 = 75.9 vs 76.2 (−0.3) on a deterministic artifact.** The tf32 configuration — the re-gated final-column build (+0.965 ± 0.252 local, 3.8σ, 5/5 folds), the adaptive latency guard, the byte-identity fallback — delivered NEGATIVE on the server. The transfer ledger now reads: structural +0.85 slope (P3/P4/P5); late component refits ≈ 0 (P7/P8); controlled selection rule −0.1 (P12); **transformer column −0.3 (P14)**.
+
+**Consequences:**
+1. `tf_column` reverted to False in DEFAULTS (the seam stays; the 31-column fallback is the shipped behavior — byte-identical to the 76.2 build).
+2. The local CV instrument is exhausted as a positive filter: FOUR consecutive local gate-passes (three re-gated honestly with verified plumbing) delivered +0.1/+0.2/−0.1/−0.3. Nothing local can justify a submission slot anymore. The remaining slots are reserved: any future submission requires a mechanism the transfer pattern has never tested (none is known).
+3. The endgame is the 76.2 artifact: the re-upload of `best_submission_20261211.zip` (99190a92) fires at 00:17:29 CET (the 15-min window); the form ends on the best artifact.
+4. The corpus project continues as the portfolio asset (stages 3-5: the annotator validation runs server-side; the structure re-gate runs locally — its purpose is now documentation, not submission justification).
