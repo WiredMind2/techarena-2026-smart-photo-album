@@ -897,6 +897,13 @@ class SolutionPipeline:
         self.boundary_vectorizer = self._load("boundary_vectorizer.pkl")
         self.prior_type = self._load_prior()
         self.type_fallbacks_used = 0  # diagnostics, harmless on the server
+        # eager init (Opus, 2026-12-12): the scorer times process_album only —
+        # the ONNX session, vocab and boundary model must not land in the
+        # first album's timed window.  The ORT import stays inside _tf_state's
+        # try block (the standalone rule).
+        self.boundary_model = self._load("boundary_model.pkl")
+        self._tf_state()
+        self.tf_skip_reason = ""
 
     # -- loading ------------------------------------------------------------
 
@@ -925,6 +932,7 @@ class SolutionPipeline:
     # -- main entry ----------------------------------------------------------
 
     def process_album(self, album: pd.DataFrame) -> pd.DataFrame:
+        self._album_t0 = time.perf_counter()  # the latency guard's album clock
         cols = resolve_columns(album)
         out = album.copy()
         n = len(out)
@@ -1548,8 +1556,9 @@ class SolutionPipeline:
         if primary is not None and DEFAULTS.get("tf_column", False):
             try:
                 tf = self._tf_scores(ordered, cols, story_ids)
-            except Exception:
+            except Exception as e:
                 tf = None
+                self.tf_skip_reason = f"{type(e).__name__}: {e}"[:160]
             if tf is not None:
                 try:
                     out = primary.predict_proba(
@@ -1620,12 +1629,14 @@ class SolutionPipeline:
         (an array for the current album) replaces the ONNX path when set —
         the serving-exact replica harness uses it to feed fold-model scores.
 
-        Adaptive latency guard: tokenization and ONNX run in per-batch
-        increments; after every batch the projected total is compared against
-        0.4x the album's own serving budget `max(10 s, 60 s * n/10k)` and the
-        seam raises _TfSkip when it would not fit — the album then completes
-        on the 31-column fallback instead of risking a DNF (which scores 0).
-        Measured: cool machine 10k ≈ 24 s (runs), throttled ≈ 62-73 s (skips)."""
+        Adaptive latency guard (Opus-reviewed 2026-12-12): tokenization and
+        ONNX run per-batch on the NON-NOISE rows only; from batch 8 (256 rows,
+        past the ORT warm-up and the cold word memo) and until the LAST batch,
+        the guard compares (album elapsed so far) + (projected remaining tf)
+        against 0.75x the album's budget `max(10 s, 60 s * n/10k)` and raises
+        _TfSkip on overrun — the album completes on the 31-column fallback
+        instead of risking a DNF (which scores 0).  Measured: cool 10k ≈ 24 s
+        (runs: 24 s < 0.75*60=45), throttled ≈ 62-73 s (skips)."""
         override = getattr(self, "_tf_override", None)
         if override is not None:
             return np.asarray(override, dtype=float)
@@ -1634,17 +1645,22 @@ class SolutionPipeline:
             raise RuntimeError("transformer seam unavailable")
         texts = self.build_ranker_inputs(ordered, cols, story_ids)
         n = len(texts)
+        noise_mask = np.asarray(story_ids) == NOISE_ID
+        active = np.flatnonzero(~noise_mask)  # ONNX runs on non-Noise rows only
         budget_s = max(10.0, 60.0 * n / 10_000.0)
-        limit_s = 0.4 * budget_s
-        out = np.empty(n, dtype=float)
+        limit_s = 0.75 * budget_s
+        out = np.zeros(n, dtype=float)
         tok = state["tokenizer"]
         sess = state["sess"]
         b = _TF_BATCH
-        t_started = time.perf_counter()
+        n_active = len(active)
+        t_tf0 = time.perf_counter()
         rows_done = 0
-        for s in range(0, n, b):
-            rows = min(s + b, n) - s
-            chunk = texts[s:s + rows]
+        n_batches = (n_active + b - 1) // b
+        for bi in range(n_batches):
+            s = bi * b
+            rows = min(s + b, n_active) - s
+            chunk = [texts[j] for j in active[s:s + rows]]
             enc = tok.encode_batch(chunk)
             xi = np.zeros((b, _TF_MAX_LEN), dtype=np.int64)
             xm = np.zeros((b, _TF_MAX_LEN), dtype=np.int64)
@@ -1654,18 +1670,22 @@ class SolutionPipeline:
             xt[:rows] = np.asarray(enc[2], dtype=np.int64)
             logits = sess.run(None, {"input_ids": xi, "attention_mask": xm,
                                      "token_type_ids": xt})[0]
-            out[s:s + rows] = 1.0 / (1.0 + np.exp(-logits[:rows, 0].astype(float)))
+            out[active[s:s + rows]] = 1.0 / (
+                1.0 + np.exp(-logits[:rows, 0].astype(float)))
             rows_done += rows
-            if rows_done >= b:
-                elapsed = time.perf_counter() - t_started
-                projected = elapsed / rows_done * n
-                if projected > limit_s:
+            # guard: warm-up excluded (>= 256 rows), never after the LAST batch
+            if rows_done >= min(n_active, 256) and bi + 1 < n_batches:
+                tf_elapsed = time.perf_counter() - t_tf0
+                projected_tf_left = tf_elapsed / rows_done * (n_active - rows_done)
+                album_elapsed = time.perf_counter() - getattr(
+                    self, "_album_t0", t_tf0)
+                if album_elapsed + projected_tf_left > limit_s:
                     raise _TfSkip(
-                        f"projected tf cost {projected:.1f}s > {limit_s:.1f}s "
+                        f"album elapsed {album_elapsed:.1f}s + projected tf "
+                        f"{projected_tf_left:.1f}s > {limit_s:.1f}s "
                         f"({n} rows, budget {budget_s:.1f}s) — falling back")
         tf = np.asarray(out, dtype=float)
-        tf[np.asarray(story_ids) == NOISE_ID] = 0.0
-        self._tf_std_last = float(np.std(tf))
+        self._tf_std_last = float(np.std(tf[~noise_mask])) if (~noise_mask).any() else 0.0
         return tf
 
     def _stage2_feature_matrix(
