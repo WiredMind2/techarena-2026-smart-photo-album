@@ -32,6 +32,7 @@ import math
 import pickle
 import re
 import hashlib
+import time
 import unicodedata
 from collections import Counter
 from pathlib import Path
@@ -363,6 +364,12 @@ DEFAULTS = {
     # stage-2 model (never to stage-1) and `stage2_path` records the path.
     "tf_column": True,
 }
+
+
+class _TfSkip(RuntimeError):
+    """Raised by _tf_scores when the projected transformer cost would not
+    fit the album's serving budget — the caller falls back to the 31-column
+    model instead of risking a latency DNF (which scores 0)."""
 
 _LEX_TOKEN_RE = re.compile(r"[a-z0-9]+")
 _LEX_SHARP = ("overexposed", "laughing", "smiles", "landscape", "orientation",
@@ -1611,7 +1618,14 @@ class SolutionPipeline:
         zero rows are the Noise rows).  Raises on any failure — _stage2_scores
         catches and falls back to the 31-column model.  `self._tf_override`
         (an array for the current album) replaces the ONNX path when set —
-        the serving-exact replica harness uses it to feed fold-model scores."""
+        the serving-exact replica harness uses it to feed fold-model scores.
+
+        Adaptive latency guard: tokenization and ONNX run in per-batch
+        increments; after every batch the projected total is compared against
+        0.4x the album's own serving budget `max(10 s, 60 s * n/10k)` and the
+        seam raises _TfSkip when it would not fit — the album then completes
+        on the 31-column fallback instead of risking a DNF (which scores 0).
+        Measured: cool machine 10k ≈ 24 s (runs), throttled ≈ 62-73 s (skips)."""
         override = getattr(self, "_tf_override", None)
         if override is not None:
             return np.asarray(override, dtype=float)
@@ -1619,25 +1633,36 @@ class SolutionPipeline:
         if state is None:
             raise RuntimeError("transformer seam unavailable")
         texts = self.build_ranker_inputs(ordered, cols, story_ids)
-        xids, xmask, xtt = state["tokenizer"].encode_batch(texts)
-        xids = np.asarray(xids, dtype=np.int64)
-        xmask = np.asarray(xmask, dtype=np.int64)
-        xtt = np.asarray(xtt, dtype=np.int64)
-        n = xids.shape[0]
+        n = len(texts)
+        budget_s = max(10.0, 60.0 * n / 10_000.0)
+        limit_s = 0.4 * budget_s
         out = np.empty(n, dtype=float)
+        tok = state["tokenizer"]
+        sess = state["sess"]
         b = _TF_BATCH
+        t_started = time.perf_counter()
+        rows_done = 0
         for s in range(0, n, b):
             rows = min(s + b, n) - s
+            chunk = texts[s:s + rows]
+            enc = tok.encode_batch(chunk)
             xi = np.zeros((b, _TF_MAX_LEN), dtype=np.int64)
             xm = np.zeros((b, _TF_MAX_LEN), dtype=np.int64)
             xt = np.zeros((b, _TF_MAX_LEN), dtype=np.int64)
-            xi[:rows] = xids[s:s + rows]
-            xm[:rows] = xmask[s:s + rows]
-            xt[:rows] = xtt[s:s + rows]
-            logits = state["sess"].run(
-                None, {"input_ids": xi, "attention_mask": xm,
-                       "token_type_ids": xt})[0]
+            xi[:rows] = np.asarray(enc[0], dtype=np.int64)
+            xm[:rows] = np.asarray(enc[1], dtype=np.int64)
+            xt[:rows] = np.asarray(enc[2], dtype=np.int64)
+            logits = sess.run(None, {"input_ids": xi, "attention_mask": xm,
+                                     "token_type_ids": xt})[0]
             out[s:s + rows] = 1.0 / (1.0 + np.exp(-logits[:rows, 0].astype(float)))
+            rows_done += rows
+            if rows_done >= b:
+                elapsed = time.perf_counter() - t_started
+                projected = elapsed / rows_done * n
+                if projected > limit_s:
+                    raise _TfSkip(
+                        f"projected tf cost {projected:.1f}s > {limit_s:.1f}s "
+                        f"({n} rows, budget {budget_s:.1f}s) — falling back")
         tf = np.asarray(out, dtype=float)
         tf[np.asarray(story_ids) == NOISE_ID] = 0.0
         self._tf_std_last = float(np.std(tf))
