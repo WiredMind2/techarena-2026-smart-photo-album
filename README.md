@@ -15,7 +15,7 @@ Huawei Tech Arena 2026 Poland (submission deadline **2026-12-13**). A metadata-o
 | P7 | stage-2 refit on the 31-dim lexicon builder | +7.35 ± 0.83 | **+0.1 → 76.0** | **seg component transfer FAILED** |
 | P8 | 6-feature HGB-Poisson count model | +1.99 ± 0.37 | **+0.2 → 76.2** | **count transfer FAILED** (see lesson) |
 
-The transfer pattern, verified across 8 submissions: **structural changes transfer at ~0.85 slope; component refits fitted on the 40 kit albums delivered only +0.1 and +0.2** (mechanisms in the harness-leak lesson below).
+The transfer pattern, verified across 11 submissions: **structural changes transferred at ~0.85 slope early; everything measured late — component refits (+0.1/+0.2 of predicted) and a fully-controlled selection-stage rule (−0.1 of +0.748 predicted, P12) — delivered ≈ 0 on the server. The 40-kit-album paired CV has no predictive power for the hidden test albums at margins ≤ ~+2 total; it remains useful only as a no-go filter.**
 
 ## Layout
 
@@ -52,6 +52,7 @@ The transfer pattern, verified across 8 submissions: **structural changes transf
 | Stage-2 feature wave 2 (B) | +0.02 ± 0.08 | flat |
 | Per-photo type voting | +0.29 ± 0.23 | under the adoption bar |
 | Count-rate calibration | dead | counts balanced (over 494 / under 401 / exact 531) |
+| Milestone-vocabulary bump (F, λ=0.25) | +0.748 ± 0.193 CV, 5/5 folds — **server −0.1 (P12)** | third transfer failure: the two-sided accounting transferred to CV but not to the server |
 
 ## The harness-leak lesson (why the last two predictions over-delivered CV and under-delivered server)
 
