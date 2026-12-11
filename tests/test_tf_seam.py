@@ -60,3 +60,42 @@ def test_onnx_session_reuses_ort_131(pipe):
     assert ort.__version__ == "1.31.1"
     state2 = pipe._tf_state()
     assert state2 is state  # cached per instance
+
+
+def test_guard_forced_skip_matches_tf_disabled_output(pipe):
+    """Forcing the guard's clock over the limit must drop to fallback31 and
+    produce the same output as running with the tf column disabled."""
+    album = make_album(n_stories=6, seed=6, photos_per_story=(50, 55)).drop(
+        columns=["story_id", "story_type", "key_photo"])
+    saved = sp.time.perf_counter
+    sp.time.perf_counter = lambda: saved() * 1e6  # inflate every elapsed x1e6
+    try:
+        out_skip = pipe.process_album(album.copy())
+        assert pipe.stage2_path == "fallback31"
+        assert "TfSkip" in pipe.tf_skip_reason
+    finally:
+        sp.time.perf_counter = saved
+    saved_default = sp.DEFAULTS["tf_column"]
+    sp.DEFAULTS["tf_column"] = False
+    try:
+        out_disabled = pipe.process_album(album.copy())
+    finally:
+        sp.DEFAULTS["tf_column"] = saved_default
+    assert out_skip.to_csv(sep="\t", index=False) == out_disabled.to_csv(
+        sep="\t", index=False)
+
+
+def test_guard_warmup_excludes_small_albums_from_checks(pipe):
+    """An album with fewer than 256 active rows never reaches the guard's
+    warm-up threshold, so even an absurdly inflated clock must serve tf32
+    (checks only fire from batch 8 onward, and never after the last batch)."""
+    album = make_album(n_stories=6, seed=7, photos_per_story=(8, 10)).drop(
+        columns=["story_id", "story_type", "key_photo"])
+    saved = sp.time.perf_counter
+    sp.time.perf_counter = lambda: saved() * 1e6
+    try:
+        out = pipe.process_album(album.copy())
+        assert pipe.stage2_path == "tf32"
+        assert len(out) == len(album)
+    finally:
+        sp.time.perf_counter = saved
