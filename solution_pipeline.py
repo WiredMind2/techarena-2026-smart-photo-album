@@ -346,7 +346,25 @@ DEFAULTS = {
     "learned_boundaries": True,
     "noise_first": True,
     "boundary_threshold": 0.5,
+    # Lane FORENSIC adopted rule (2026-12-11, sharp_all_l025): soft bump on
+    # stage-2 for rows whose TITLE/GIST contains a pre-registered
+    # milestone-vocabulary token.  Paired CV +0.748 +/- 0.193 (>2 SE, 5/5
+    # folds positive, dHl +1.87 = dTotal/0.4 exactly); two-sided accounting
+    # peak (gained 214 vs evicted 116); every surgical variant measured
+    # negative.  Applied inside the selection, downstream of stage-2.
+    "lex_sharp_bump": 0.25,
 }
+
+_LEX_TOKEN_RE = re.compile(r"[a-z0-9]+")
+_LEX_SHARP = ("overexposed", "laughing", "smiles", "landscape", "orientation",
+              "portrait", "detailed", "clapping", "pose", "selfie", "strings",
+              "together", "toast")
+
+
+def _lex_sharp_hit(title: str, gist: str) -> bool:
+    ws = set(_LEX_TOKEN_RE.findall((gist or "").lower())) | set(
+        _LEX_TOKEN_RE.findall((title or "").lower()))
+    return any(w in ws for w in _LEX_SHARP)
 
 
 def _gap_threshold_seconds(deltas_s: np.ndarray) -> float:
@@ -923,6 +941,17 @@ class SolutionPipeline:
 
         chosen: set[int] = set()
         s1_scores = photo_scores if photo_scores is not None else None
+        if DEFAULTS["lex_sharp_bump"] > 0.0 and photo_scores is not None:
+            bump = np.zeros(n)
+            for j in range(n):
+                if story_ids[j] == NOISE_ID:
+                    continue
+                gist = (str(parse_caption(raw_captions[j]).get("<GIST>", ""))
+                        if isinstance(raw_captions[j], str) else "")
+                if _lex_sharp_hit(titles[j], gist):
+                    bump[j] = DEFAULTS["lex_sharp_bump"]
+            if bump.any():
+                photo_scores = photo_scores + bump
         if DEFAULTS["burst_selection"] and s1_scores is not None:
             chosen |= self._select_burst_keys(ordered, cols, story_ids, s1_scores)
         elif DEFAULTS["dice_optimal_keys"] and photo_scores is not None:
