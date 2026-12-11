@@ -146,3 +146,5 @@ System (all equations checked together, per the probe-decomposition rule):
 - Consistency: the f ≈ 6.8% matches the P0-era f ≈ 6.5% (same noise regime), and s ≈ 96.5 matches the learned-boundary CV seg 96.23 — the E2 seg gain DID transfer within the P5 composition; the P7 "seg transfer failure" is therefore attributable to the P7 GRID's stage-2/lexicon claim (and the harness leak), not to the boundary model itself.
 
 **Server decomposition of 76.2: cat ≈ 93.8, seg ≈ 96.5, highlights = 47.75.** Headroom × weight: highlights ~52 pp × 0.4 (every family measured-closed), seg ~4 pp × 0.3 (two transfer failures), cat ~6 pp × 0.3 (adjacent-category confusions; E4 dropped by the Opus checkpoint). Next window 01:32:45 CET: re-upload the best zip (99190a92) so the form ends on the best artifact.
+
+| P11 | 2026-12-11 01:34 CET | `99190a92…` (`best_submission_20261211.zip` re-uploaded) | 76.2 CV-era | **76.2** (Submission 58308) | the best zip back on the form after the probe sequence | the form ends holding the best artifact, server re-verified; slots: 2 remaining Dec 11; Dec 13 protocol = verify the form holds the best zip (already satisfied), no code changes |
