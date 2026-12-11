@@ -21,3 +21,5 @@ data/
 submission.zip
 dist/
 .venv-tf/
+.env.corpus
+data/corpus/
