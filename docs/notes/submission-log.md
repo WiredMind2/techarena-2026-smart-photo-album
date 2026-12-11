@@ -123,3 +123,11 @@ The remaining 4.16 seg points, measured with counterfactuals: merges +0.96, stra
 Server-term estimates: **cat ∈ [86.3, 100] (CV says ~92.8), seg ∈ [67.7, 81.3] (CV says ~70.3), highlights = 44.25.** Headroom × weight: highlights 22.3 pts > segmentation 7.5 > type 2.1 → days 2–4 order: key-count calibration, ranker regularization, segmentation-after-noise-marking.
 
 Server facts (team admin chat): limit resets 00:00 Warsaw; 15 min between submissions; **68.0 sits within 1σ of the held-out CV estimate (65.60 ± 6.65)** — the CV is a trustworthy proxy for the server.
+
+## Harness-leak lesson — VERIFIED (2026-12-11, Opus-flagged then confirmed by inspection)
+
+`process_album` resolves missing pipe attributes via `getattr(self, "boundary_model", None)` and then **lazy-loads the shipped all-40 `boundary_model.pkl` from disk** (`solution_pipeline.py:786-791`). Every CV harness whose pipe dict omitted the attribute — `src/lane_d_count_cv.py`, `src/cv_official.py`, and the lane_knn harness (which loads it explicitly) — therefore scored held-out albums with IN-SAMPLE segmentation. Consequences, honestly scoped:
+
+- The held-out CV anchors (65.60 early, 75.64/74.15 later) carried an in-sample seg component; they were never clean held-out estimates of the composition.
+- PAIRED deltas sharing the in-sample component stay internally valid **only when the treatment does not interact with it**. min_story_size / two-stage (P3/P4) did not — they transferred. The count model's value is conditioned on grouping quality (P8) and the boundary/stage-2 grid changes (P7) interact with seg — both failed to transfer (+0.1/+0.2 of predicted +6.2/+1.99). The transfer failures now have a verified harness-side mechanism in addition to any distribution shift.
+- Server decomposition note: everything since P0 (68.0-era) about the server's c/s/h split is a CV estimate, not a server measurement. P9/P10 probes scheduled to re-measure the decomposition on the 76.2 build.
