@@ -148,3 +148,19 @@ System (all equations checked together, per the probe-decomposition rule):
 **Server decomposition of 76.2: cat ≈ 93.8, seg ≈ 96.5, highlights = 47.75.** Headroom × weight: highlights ~52 pp × 0.4 (every family measured-closed), seg ~4 pp × 0.3 (two transfer failures), cat ~6 pp × 0.3 (adjacent-category confusions; E4 dropped by the Opus checkpoint). Next window 01:32:45 CET: re-upload the best zip (99190a92) so the form ends on the best artifact.
 
 | P11 | 2026-12-11 01:34 CET | `99190a92…` (`best_submission_20261211.zip` re-uploaded) | 76.2 CV-era | **76.2** (Submission 58308) | the best zip back on the form after the probe sequence | the form ends holding the best artifact, server re-verified; slots: 2 remaining Dec 11; Dec 13 protocol = verify the form holds the best zip (already satisfied), no code changes |
+
+## Lane FORENSIC + P12 — the third and decisive transfer failure (2026-12-11, ~04:25 CET)
+
+Lane F (caption forensics) hunted the 982 missed non-beat-last keys with full control discipline (`src/lane_forensic_REPORT.md`): mechanism verified (0/982 carry a last-occurrence flag; stage-1 p50 0.430 crushed to stage-2 p50 0.094 by the positional prior); no deterministic caption rule exists in the remainder (every surgical variant netted −5 to −780 keys under two-sided accounting); ONE adoptable rule survived: the 13-token milestone-vocabulary soft bump at λ=0.25 — paired CV **+0.748 ± 0.193** (>2 SE, 5/5 folds positive, Δhl +1.87 = Δtotal/0.4 exactly, base anchors = lane D's 74.15/42.84, permutation controls all passed).
+
+Wired serving-exact (40/40 replica vs the gate treatment arm), 38 tests + all build gates green, submitted as **P12: Submission 58315 = 76.1 vs 76.2 — the server verdict is −0.1 on a deterministic artifact**. The transfer pattern is now complete and decisive:
+
+| submission | class | paired CV | server |
+|---|---|---|---|
+| P3/P4 | structural | +0.93/+1.37 | +0.8/+1.2 (full transfer) |
+| P7/P8 | component refit | +7.35/+1.99 | +0.1/+0.2 |
+| P12 | selection-stage rule | +0.748 | **−0.1** |
+
+**Upgraded lesson: the 40-kit-album paired CV has NO predictive power for the hidden test albums at margins ≤ ~+2 total.** Three consecutive gate-passes (two refits, one controlled selection rule) delivered +0.1, +0.2, −0.1. The CV gate remains useful only as a NO-GO filter (it correctly rejected every harmful rule locally) — it can no longer justify a submission slot by itself. Any future submission needs either a CV delta large enough to survive a ×0.1 transfer (> +10) or structural-class evidence.
+
+Revert: `lex_sharp_bump` default → 0.0 (knob kept; server verdict recorded in the DEFAULTS comment). Best zip 99190a92 (76.2) re-uploads at the next window; the form must end on it.

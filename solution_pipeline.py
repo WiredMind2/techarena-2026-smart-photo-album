@@ -349,10 +349,12 @@ DEFAULTS = {
     # Lane FORENSIC adopted rule (2026-12-11, sharp_all_l025): soft bump on
     # stage-2 for rows whose TITLE/GIST contains a pre-registered
     # milestone-vocabulary token.  Paired CV +0.748 +/- 0.193 (>2 SE, 5/5
-    # folds positive, dHl +1.87 = dTotal/0.4 exactly); two-sided accounting
-    # peak (gained 214 vs evicted 116); every surgical variant measured
-    # negative.  Applied inside the selection, downstream of stage-2.
-    "lex_sharp_bump": 0.25,
+    # folds positive) — but the SERVER verdict was 76.1 vs 76.2 (P12,
+    # Submission 58315): the bump is reverted to 0 by default per the
+    # transfer-failure pattern (three consecutive CV-pass/serve-fail at
+    # these margins).  Knob kept for the ledger; do not re-enable without
+    # server evidence.
+    "lex_sharp_bump": 0.0,
 }
 
 _LEX_TOKEN_RE = re.compile(r"[a-z0-9]+")
