@@ -15,6 +15,9 @@ No `docs/agile/` existed; no archive. IDs scanned before minting: pack created e
 | [US-008](items/US-008.md) | Key-photo count calibration (top lever by headroom × weight) | 5 | Done |
 | [US-009](items/US-009.md) | Two-stage key ranker (the measured within-story bet) | 8 | Done |
 | [US-010](items/US-010.md) | Count model upgrade: 6-feature HGB-Poisson key counts | 5 | Done |
+| [US-011](items/US-011.md) | Learned story boundaries (noise-first + union-find over predicted pairs) | 8 | Done |
+| [US-012](items/US-012.md) | Highlights campaign: every text-model family measured and closed | 8 | Done |
+| [US-013](items/US-013.md) | Context-window + delta-text features for the key ranker | 5 | Done |
 
 US-001…US-009 done 2026-12-09. Server progression: **68.0 → 68.8 (min_story_size 4) → 70.0 (two-stage ranker)**; every submission attributed by paired-CV prediction (3/3 confirmed). Dead levers measured and closed: count multiplier, ranker C/min_df, noise threshold, noise-aware keys, Dice-optimal selection, re-dissolve, suppression change. Remaining ideas (small): type-voting diagnosis, segmentation re-grid after noise — both ≤ +0.3 expected.
 
