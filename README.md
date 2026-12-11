@@ -19,7 +19,7 @@ The transfer pattern, verified across 11 submissions: **structural changes trans
 
 ## Layout
 
-- `solution_pipeline.py` — **the submission file**. Standalone (stdlib + numpy/pandas/sklearn only): per-element timestamp parsing, noise-first ordering, learned story boundaries (union-find over predicted-boundary pairs), story-level type classifier, per-story key counts (HGB-Poisson over 6 story-context features), two-stage key-photo ranker (TF-IDF+LR stage 1 → HGB stage 2 over 28 story-relative features incl. context/delta text), photo-level noise classifier. Loads fitted models from `pipeline_data/`; heuristic fallbacks when absent.
+- `solution_pipeline.py` — **the submission file**. Standalone (stdlib + numpy/pandas/sklearn; `onnxruntime` only as a lazy import inside the transformer seam with a 31-column fallback): per-element timestamp parsing, noise-first ordering, learned story boundaries (union-find over predicted-boundary pairs), story-level type classifier, per-story key counts (HGB-Poisson over 6 story-context features), two-stage key-photo ranker (TF-IDF+LR stage 1 → HGB stage 2 over 31 story-relative features incl. context/delta text, + the cross-fitted bert-tiny transformer column served via int8 ONNX), photo-level noise classifier. Loads fitted models from `pipeline_data/`; heuristic fallbacks when absent.
 - `pipeline_data/` — the 12 fitted artifacts (committed for reproducibility).
 - `kit_dl/local_score.py` — the official scorer from the starter kit (wrapped by `src/official_scorer.py`).
 - `src/train_models.py` — fits every artifact from labelled albums (nested-OOF two-stage training, fold-parameterized).
@@ -43,7 +43,7 @@ The transfer pattern, verified across 11 submissions: **structural changes trans
 |---|---|---|
 | Burst keyness model (E1) | −2.34 ± 0.26 | burst-level scores too coarse vs per-photo |
 | Burst text rankers (A') | −2.79 / −3.40 | burst TF-IDF cannot rank within-story |
-| Transformer BCE fine-tune (T) | −6.73 (Δhl) | signal exists (AUC 0.701) but the column degrades stage-2 |
+| Transformer BCE fine-tune (T) | −6.73 (Δhl) — **RETRACTED**: the harness never measured the column (fitted 31 cols, served 32; the swallowed exception silently disabled stage-2) | misdiagnosis corrected by Lane T2: cross-fitted column = **+2.62 ± 0.21 (12.2σ), Δhl +6.55, 5/5 folds** |
 | Listwise softmax loss (L4) | −14.95 (Δhl) | listwise scores much worse at selection |
 | Engineered features (L0b) | −0.11 ± 0.12 | flat |
 | k-NN near-duplicate burst keyness (K) | −1.44 ± 0.27, 0/5 folds | popularity prior, no within-story ordering; 90 s/10k latency |
