@@ -207,3 +207,13 @@ Chain of measurements after the int8-impact surprise (mean −1.653, 38/40 album
 4. The corpus project continues as the portfolio asset (stages 3-5: the annotator validation runs server-side; the structure re-gate runs locally — its purpose is now documentation, not submission justification).
 
 | P15 | 2026-12-12 00:20 CET | `99190a92…` (`best_submission_20261211.zip` re-uploaded) | 76.2 CV-era | **76.2** (Submission 58405) | the best zip back on the form after the P14 experiment | server re-verified at 76.2; the form ends on the best artifact; 3 submissions remain today (2 reserved: nothing further is justified — the local instrument is exhausted as a positive filter, 4/4 gate-passes failed to transfer) |
+
+## corpus-gen FAIR re-gate — the constructed corpus DEGRADES the models (2026-12-12, 01:1x CET)
+
+**The fold-fitted, held-out re-gate: paired dTotal −18.97 ± 0.78 (every album worse, worst −25.3).** Corpus-diluted structure models (kit = 9% of training) score ~19 points below kit-only on genuinely held-out kit albums. The in-sample re-gate's −6.15 was confounded by memorization asymmetry; the fair version shows the true effect: the Foursquare-based corpus distribution (real POI visit sequences + recombined caption fragments) is so far from the competition's LLM-annotated album distribution that mixing it destroys kit fit — and the hidden albums share the kit's generator, so the corpus would degrade hidden-album performance too.
+
+**Consequences:**
+1. The structure-model adoption is REJECTED — the corpus fails its purpose for the structure models.
+2. The ranker slice is rejected by the same evidence: corpus key labels would train the ranker on the corpus caption distribution — the P14-class mismatch, guaranteed.
+3. The annotator validation continues as a MEASUREMENT (the agreement % answers "how well can an LLM reproduce the competition annotator" — a portfolio datapoint, with no training consequence).
+4. The corpus ships as a documented negative result: the dataset-in-the-exact-format idea, executed end-to-end per the approved spec, measured honestly, and rejected by the pre-written gate. The 76.2 artifact stands.
