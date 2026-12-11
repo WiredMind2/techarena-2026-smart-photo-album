@@ -357,12 +357,13 @@ DEFAULTS = {
     # these margins).  Knob kept for the ledger; do not re-enable without
     # server evidence.
     "lex_sharp_bump": 0.0,
-    # Lane T2 adopted (2026-12-11, Opus-reviewed integration): the cross-
-    # fitted bert-tiny column as stage-2 feature 32.  Paired CV +2.62 +/- 0.21
-    # (12.2 sigma, 5/5 folds, dHl +6.55); primary/fallback serving: any
-    # failure in the transformer seam falls back to the shipped 31-column
-    # stage-2 model (never to stage-1) and `stage2_path` records the path.
-    "tf_column": True,
+    # Lane T2 (2026-12-11/12): the cross-fitted column PASSED locally twice
+    # (xfit +2.62, final-column re-gate +0.965) but P14 (Submission 58400)
+    # scored 75.9 vs 76.2 on the server — the FOURTH transfer failure.  The
+    # tf primary is disabled; the seam stays (the 31-column fallback is the
+    # shipped behavior, byte-identical to the 76.2 build).  Do not re-enable
+    # without server evidence.
+    "tf_column": False,
 }
 
 
