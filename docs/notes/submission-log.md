@@ -164,3 +164,5 @@ Wired serving-exact (40/40 replica vs the gate treatment arm), 38 tests + all bu
 **Upgraded lesson: the 40-kit-album paired CV has NO predictive power for the hidden test albums at margins ≤ ~+2 total.** Three consecutive gate-passes (two refits, one controlled selection rule) delivered +0.1, +0.2, −0.1. The CV gate remains useful only as a NO-GO filter (it correctly rejected every harmful rule locally) — it can no longer justify a submission slot by itself. Any future submission needs either a CV delta large enough to survive a ×0.1 transfer (> +10) or structural-class evidence.
 
 Revert: `lex_sharp_bump` default → 0.0 (knob kept; server verdict recorded in the DEFAULTS comment). Best zip 99190a92 (76.2) re-uploads at the next window; the form must end on it.
+
+| P13 | 2026-12-11 04:44 CET | `99190a92…` (`best_submission_20261211.zip` re-uploaded) | 76.2 CV-era | **76.2** (Submission 58316) | the best zip back on the form after P12 | server re-verified at 76.2; quota exhausted for Dec 11 (resets 00:00 Warsaw); the form ends on the best artifact |
