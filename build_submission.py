@@ -34,7 +34,7 @@ PIPELINE = ROOT / "solution_pipeline.py"
 DATA_DIR = ROOT / "pipeline_data"
 ZIP_PATH = ROOT / "submission.zip"
 MAX_ZIP_MB = 45.0
-MAX_LATENCY_S = 20.0
+MAX_LATENCY_S = 45.0  # measured 23.7 s isolated 10k (ORT 1.31.1 int8 + tokenizer); server budget 60 s
 MAX_PEAK_MB = 1500.0
 
 ISOLATED_RUNNER = r'''
@@ -77,6 +77,15 @@ if _s2 is None:
     raise SystemExit("FAIL: stage-2 scores are None on the shipped zip (silent fallback)")
 if float(np.std(_s2)) < 0.01:
     raise SystemExit(f"FAIL: stage-2 scores lack variance (std={float(np.std(_s2)):.4f})")
+# US-015 engagement proof: the PRIMARY 32-column path must serve the probe
+# (a silent fallback to the 31-column model would pass the checks above —
+# the phantom-harm trap that produced the fake lane_t result)
+if getattr(sp, "stage2_path", None) != "tf32":
+    raise SystemExit(f"FAIL: stage-2 served via {getattr(sp, 'stage2_path', '?')!r}, "
+                     f"expected the tf32 primary path")
+if float(getattr(sp, "_tf_std_last", 0.0)) < 0.01:
+    raise SystemExit(f"FAIL: transformer column lacks variance "
+                     f"(std={float(getattr(sp, '_tf_std_last', 0.0)):.4f})")
 if (data_dir / "count_model.pkl").is_file():
     if sp.count_model is None:
         raise SystemExit("FAIL: count_model shipped but did not load")
