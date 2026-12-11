@@ -149,12 +149,23 @@ print(json.dumps({
 
 
 def build_zip() -> None:
+    # deterministic bytes: member mtimes are pinned (a fresh checkout has fresh
+    # mtimes, which zf.write would otherwise leak into the archive) — the
+    # archived best zip stays authoritative; rebuilds are content-identical.
+    fixed = (2026, 12, 10, 0, 0, 0)
+
+    def _zinfo(name: str, path: Path) -> "zipfile.ZipInfo":
+        zi = zipfile.ZipInfo(name, date_time=fixed)
+        zi.compress_type = zipfile.ZIP_DEFLATED
+        zi.external_attr = 0o644 << 16
+        return zi
+
     with zipfile.ZipFile(ZIP_PATH, "w", zipfile.ZIP_DEFLATED) as zf:
-        zf.write(PIPELINE, "solution_pipeline.py")
+        zf.writestr(_zinfo("solution_pipeline.py", PIPELINE), PIPELINE.read_bytes())
         if DATA_DIR.is_dir():
             for p in sorted(DATA_DIR.rglob("*")):
                 if p.is_file():
-                    zf.write(p, str(p.relative_to(ROOT)))
+                    zf.writestr(_zinfo(str(p.relative_to(ROOT)), p), p.read_bytes())
     size_mb = ZIP_PATH.stat().st_size / 1e6
     with zipfile.ZipFile(ZIP_PATH) as zf:
         names = zf.namelist()
