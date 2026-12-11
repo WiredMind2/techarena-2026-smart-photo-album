@@ -126,7 +126,7 @@ Server facts (team admin chat): limit resets 00:00 Warsaw; 15 min between submis
 
 ## Harness-leak lesson — VERIFIED (2026-12-11, Opus-flagged then confirmed by inspection)
 
-`process_album` resolves missing pipe attributes via `getattr(self, "boundary_model", None)` and then **lazy-loads the shipped all-40 `boundary_model.pkl` from disk** (`solution_pipeline.py:786-791`). Every CV harness whose pipe dict omitted the attribute — `src/lane_d_count_cv.py`, `src/cv_official.py`, and the lane_knn harness (which loads it explicitly) — therefore scored held-out albums with IN-SAMPLE segmentation. Consequences, honestly scoped:
+`process_album` resolves missing pipe attributes via `getattr(self, "boundary_model", None)` and then **lazy-loads the shipped all-40 `boundary_model.pkl` from disk** (`solution_pipeline.py:966` as of 2026-12-12 - grep the getattr; line numbers drift). Every CV harness whose pipe dict omitted the attribute — `src/lane_d_count_cv.py`, `src/cv_official.py`, and the lane_knn harness (which loads it explicitly) — therefore scored held-out albums with IN-SAMPLE segmentation. Consequences, honestly scoped:
 
 - The held-out CV anchors (65.60 early, 75.64/74.15 later) carried an in-sample seg component; they were never clean held-out estimates of the composition.
 - PAIRED deltas sharing the in-sample component stay internally valid **only when the treatment does not interact with it**. min_story_size / two-stage (P3/P4) did not — they transferred. The count model's value is conditioned on grouping quality (P8) and the boundary/stage-2 grid changes (P7) interact with seg — both failed to transfer (+0.1/+0.2 of predicted +6.2/+1.99). The transfer failures now have a verified harness-side mechanism in addition to any distribution shift.
@@ -145,7 +145,7 @@ System (all equations checked together, per the probe-decomposition rule):
 - c − f = 190.33 − 103.33 = **87.0**; with the held-out CV cat anchor c ≈ 93.8: **f ≈ 6.8%, s ≈ 96.5**
 - Consistency: the f ≈ 6.8% matches the P0-era f ≈ 6.5% (same noise regime), and s ≈ 96.5 matches the learned-boundary CV seg 96.23 — the E2 seg gain DID transfer within the P5 composition; the P7 "seg transfer failure" is therefore attributable to the P7 GRID's stage-2/lexicon claim (and the harness leak), not to the boundary model itself.
 
-**Server decomposition of 76.2: cat ≈ 93.8, seg ≈ 96.5, highlights = 47.75.** Headroom × weight: highlights ~52 pp × 0.4 (every family measured-closed), seg ~4 pp × 0.3 (two transfer failures), cat ~6 pp × 0.3 (adjacent-category confusions; E4 dropped by the Opus checkpoint). Next window 01:32:45 CET: re-upload the best zip (99190a92) so the form ends on the best artifact.
+**Server decomposition of 76.2: cat ≈ 93.8, seg ≈ 96.5, highlights = 47.75.** Headroom × weight: highlights ~52 pp × 0.4 (every family measured-closed), seg ~4 pp × 0.3 (the residual is interleaved/noise cases, measured hard by Lane A; seg itself transferred per P9/P10), cat ~6 pp × 0.3 (adjacent-category confusions; E4 dropped by the Opus checkpoint). Next window 01:32:45 CET: re-upload the best zip (99190a92) so the form ends on the best artifact.
 
 | P11 | 2026-12-11 01:34 CET | `99190a92…` (`best_submission_20261211.zip` re-uploaded) | 76.2 CV-era | **76.2** (Submission 58308) | the best zip back on the form after the probe sequence | the form ends holding the best artifact, server re-verified; slots: 2 remaining Dec 11; Dec 13 protocol = verify the form holds the best zip (already satisfied), no code changes |
 
