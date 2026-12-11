@@ -2,8 +2,7 @@
 numpy==2.5.4
 pandas==3.1.0
 scikit-learn==1.9.1
-# Not imported by the submission pipeline; part of the eval env for completeness
-# onnxruntime==1.31.1
+onnxruntime==1.31.1  # transformer seam (US-015): lazy import inside the seam, 31-col fallback on any failure
 # torch==2.15.0  (cpu wheel: --index-url https://download.pytorch.org/whl/cpu)
 
 # Dev-only

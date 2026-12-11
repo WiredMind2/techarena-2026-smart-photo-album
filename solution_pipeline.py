@@ -32,6 +32,7 @@ import math
 import pickle
 import re
 import hashlib
+import unicodedata
 from collections import Counter
 from pathlib import Path
 
@@ -355,6 +356,12 @@ DEFAULTS = {
     # these margins).  Knob kept for the ledger; do not re-enable without
     # server evidence.
     "lex_sharp_bump": 0.0,
+    # Lane T2 adopted (2026-12-11, Opus-reviewed integration): the cross-
+    # fitted bert-tiny column as stage-2 feature 32.  Paired CV +2.62 +/- 0.21
+    # (12.2 sigma, 5/5 folds, dHl +6.55); primary/fallback serving: any
+    # failure in the transformer seam falls back to the shipped 31-column
+    # stage-2 model (never to stage-1) and `stage2_path` records the path.
+    "tf_column": True,
 }
 
 _LEX_TOKEN_RE = re.compile(r"[a-z0-9]+")
@@ -367,6 +374,152 @@ def _lex_sharp_hit(title: str, gist: str) -> bool:
     ws = set(_LEX_TOKEN_RE.findall((gist or "").lower())) | set(
         _LEX_TOKEN_RE.findall((title or "").lower()))
     return any(w in ws for w in _LEX_SHARP)
+
+
+# -- transformer seam (US-015, Lane T2) ---------------------------------------
+# Pure-Python BERT WordPiece tokenizer — byte-identical logic to the parity-
+# verified src/tf_tokenizer_py.py (100.00% id parity vs HF on all 57,784 real
+# texts + adversarial extras; string parity vs the trainer's builder
+# 52,374/52,374).  stdlib only; embedded so the zip stays standalone.
+
+_TF_MAX_LEN = 96
+_TF_BATCH = 32
+_TF_CLS = "[CLS]"
+_TF_SEP = "[SEP]"
+_TF_PAD = "[PAD]"
+_TF_UNK = "[UNK]"
+
+
+def _tf_is_control(ch: str) -> bool:
+    if ch in ("\t", "\n", "\r"):
+        return False
+    return unicodedata.category(ch).startswith("C")
+
+
+def _tf_is_whitespace(ch: str) -> bool:
+    if ch in (" ", "\t", "\n", "\r"):
+        return True
+    return unicodedata.category(ch) == "Zs"
+
+
+def _tf_is_punctuation(ch: str) -> bool:
+    cp = ord(ch)
+    if (33 <= cp <= 47) or (58 <= cp <= 64) or (91 <= cp <= 96) or (123 <= cp <= 126):
+        return True
+    return unicodedata.category(ch).startswith("P")
+
+
+def _tf_is_cjk(cp: int) -> bool:
+    return (
+        0x4E00 <= cp <= 0x9FFF or 0x3400 <= cp <= 0x4DBF
+        or 0x20000 <= cp <= 0x2A6DF or 0x2A700 <= cp <= 0x2B73F
+        or 0x2B740 <= cp <= 0x2B81F or 0x2B820 <= cp <= 0x2CEAF
+        or 0xF900 <= cp <= 0xFAFF or 0x2F800 <= cp <= 0x2FA1F
+    )
+
+
+def _tf_basic_tokenize(text: str) -> list[str]:
+    cleaned = []
+    for ch in text:
+        if ch in ("\t", "\n", "\r") or _tf_is_whitespace(ch):
+            cleaned.append(" ")
+        elif _tf_is_control(ch):
+            continue
+        else:
+            cleaned.append(ch)
+    text = "".join(cleaned)
+    text = unicodedata.normalize("NFD", text)
+    out: list[str] = []
+    for ch in text:
+        cp = ord(ch)
+        if _tf_is_cjk(cp):
+            out.extend([" ", ch, " "])
+        elif ch == "\t" or ch == "\n" or ch == "\r":
+            out.append(" ")
+        elif _tf_is_control(ch):
+            continue
+        elif _tf_is_whitespace(ch):
+            out.append(" ")
+        else:
+            out.append(ch)
+    text = "".join(out).lower()
+    text = "".join(
+        ch for ch in unicodedata.normalize("NFD", text)
+        if unicodedata.category(ch) != "Mn"
+    )
+    tokens: list[str] = []
+    for split in text.split(" "):
+        if not split:
+            continue
+        buf: list[str] = []
+        for ch in split:
+            if _tf_is_punctuation(ch):
+                if buf:
+                    tokens.append("".join(buf))
+                    buf = []
+                tokens.append(ch)
+            else:
+                buf.append(ch)
+        if buf:
+            tokens.append("".join(buf))
+    return tokens
+
+
+def _tf_wordpiece(word: str, vocab: dict[str, int]) -> list[str]:
+    if len(word) > 100:
+        return [_TF_UNK]
+    pieces: list[str] = []
+    start = 0
+    while start < len(word):
+        end = len(word)
+        piece = None
+        while start < end:
+            sub = word[start:end]
+            if start > 0:
+                sub = "##" + sub
+            if sub in vocab:
+                piece = sub
+                break
+            end -= 1
+        if piece is None:
+            return [_TF_UNK]
+        pieces.append(piece)
+        start = end
+    return pieces
+
+
+class PyWordPieceTokenizer:
+    """encode_batch(texts) -> (input_ids, attention_mask, token_type_ids)
+    matching BertTokenizer(padding='max_length', truncation=True,
+    max_length=96) for the uncased bert-tiny vocab."""
+
+    def __init__(self, vocab_lines: list[str]):
+        self.vocab = {tok: i for i, tok in enumerate(vocab_lines)}
+        # memoized word -> piece ids (captions repeat vocabulary heavily;
+        # behavior-identical to the parity-verified uncached version)
+        self._word_ids: dict[str, list[int]] = {}
+
+    def _word_to_ids(self, word: str) -> list[int]:
+        cached = self._word_ids.get(word)
+        if cached is None:
+            cached = [self.vocab[p] for p in _tf_wordpiece(word, self.vocab)]
+            self._word_ids[word] = cached
+        return cached
+
+    def encode(self, text: str) -> list[int]:
+        ids = [self.vocab[_TF_CLS]]
+        for word in _tf_basic_tokenize(text):
+            ids.extend(self._word_to_ids(word))
+        ids = ids[: _TF_MAX_LEN - 1]
+        ids.append(self.vocab[_TF_SEP])
+        ids += [self.vocab[_TF_PAD]] * (_TF_MAX_LEN - len(ids))
+        return ids
+
+    def encode_batch(self, texts: list[str]):
+        rows = [self.encode(t) for t in texts]
+        mask = [[1 if i != self.vocab[_TF_PAD] else 0 for i in r] for r in rows]
+        tt = [[0] * _TF_MAX_LEN for _ in rows]
+        return rows, mask, tt
 
 
 def _gap_threshold_seconds(deltas_s: np.ndarray) -> float:
@@ -1158,7 +1311,11 @@ class SolutionPipeline:
         caps = [parse_caption(c) if isinstance(c, str) else {} for c in raw]
         titles = [str(c.get("<TITLE>", "")) for c in caps]
         gists = [str(c.get("<GIST>", "")) for c in caps]
-        gist_tokens = [_caption_tokens(g) for g in gists]
+        # Training parity (Opus finding, tf-text parity check): the trainer
+        # tokenizes gists with the ASCII regex below — _caption_tokens
+        # (unicode isalnum) diverges on non-ASCII gists ("café" → {café}
+        # vs {caf}) and would skew the diff: clause at serve.
+        gist_tokens = [set(re.findall(r"[a-z0-9]+", g.lower())) for g in gists]
 
         members: dict[str, list[int]] = {}
         for i, sid in enumerate(story_ids):
@@ -1334,24 +1491,156 @@ class SolutionPipeline:
         story_ids: np.ndarray,
         photo_scores: np.ndarray,
     ) -> np.ndarray | None:
-        """Stage-2 P(key) per photo; None when the artifact is absent."""
-        model = getattr(self, "stage2_model", None)
-        if model is False:
+        """Stage-2 P(key) per photo; None only when no path is available
+        (the pipeline then falls back to stage-1 scores).
+
+        Two serving paths (US-015, Opus-reviewed):
+        primary   — the 32-column model over the base matrix + the
+                    cross-fitted transformer column (`_tf_scores`);
+        fallback  — the shipped 31-column model on the base matrix alone
+                    (the pre-T2 build).  ANY failure in the transformer seam
+                    (ORT import/load, tokenizer, text builder) lands here —
+                    never on stage-1.  `self.stage2_path` records the path
+                    that produced the returned scores (engagement proof for
+                    the build gates)."""
+        self.stage2_path = "stage1"
+        explicit = getattr(self, "stage2_model", None)
+        if explicit is False:
             return None  # disabled sentinel: fold-fitted runs turn stage-2 off
-        if model is None:
-            path = DATA_DIR / "stage2_model.pkl"
-            if not path.is_file():
-                return None
-            try:
-                with open(path, "rb") as fh:
-                    model = pickle.load(fh)
-            except Exception:
-                return None
         try:
-            feats = self._stage2_feature_matrix(ordered, cols, story_ids, photo_scores)
-            return model.predict_proba(feats)[:, 1]
+            base = self._stage2_feature_matrix(ordered, cols, story_ids, photo_scores)
         except Exception:
             return None
+        w = base.shape[1]
+
+        # resolve the models FIRST — the transformer column (tokenization +
+        # ONNX) is expensive and is computed only when a 32-column primary
+        # can actually consume it
+        primary = None
+        fallback = None
+        explicit_is_fold = False
+        if explicit is not None:
+            ew = getattr(explicit, "n_features_in_", 0)
+            if ew == w + 1:
+                primary = explicit
+                explicit_is_fold = True
+            elif ew == w:
+                fallback = explicit
+                explicit_is_fold = True
+        else:
+            m32 = self._load_stage2_model("stage2_model.pkl")
+            if m32 is not None:
+                if getattr(m32, "n_features_in_", 0) == w + 1:
+                    primary = m32
+                elif getattr(m32, "n_features_in_", 0) == w:
+                    fallback = m32
+            m31 = self._load_stage2_model("stage2_model_fallback.pkl")
+            if m31 is not None and getattr(m31, "n_features_in_", 0) == w:
+                fallback = m31
+
+        if primary is not None and DEFAULTS.get("tf_column", False):
+            try:
+                tf = self._tf_scores(ordered, cols, story_ids)
+            except Exception:
+                tf = None
+            if tf is not None:
+                try:
+                    out = primary.predict_proba(
+                        np.hstack([base, tf.reshape(-1, 1)]))[:, 1]
+                    self.stage2_path = "tf32"
+                    return out
+                except Exception:
+                    pass
+        if fallback is not None:
+            try:
+                out = fallback.predict_proba(base)[:, 1]
+                self.stage2_path = "fold31" if explicit_is_fold else "fallback31"
+                return out
+            except Exception:
+                pass
+        return None
+
+    def _load_stage2_model(self, name: str):
+        """Lazy cached load of a stage-2 pickle; failed loads cache as False."""
+        attr = "_m_" + name[:-4]
+        if hasattr(self, attr):
+            v = getattr(self, attr)
+            return None if v is False else v
+        path = DATA_DIR / name
+        if not path.is_file():
+            setattr(self, attr, False)
+            return None
+        try:
+            with open(path, "rb") as fh:
+                m = pickle.load(fh)
+        except Exception:
+            setattr(self, attr, False)
+            return None
+        setattr(self, attr, m)
+        return m
+
+    def _tf_state(self) -> dict | None:
+        """Lazy cached ONNX session + tokenizer; None on any failure."""
+        if hasattr(self, "_tf_state_cached"):
+            v = getattr(self, "_tf_state_cached")
+            return v if v else None
+        try:
+            import onnxruntime as ort  # lazy: eval env pins onnxruntime 1.31.1
+            so = ort.SessionOptions()
+            so.intra_op_num_threads = 1
+            sess = ort.InferenceSession(str(DATA_DIR / "tf_model.onnx"), so,
+                                        providers=["CPUExecutionProvider"])
+            vocab_lines = (DATA_DIR / "tf_vocab.txt").read_text(
+                encoding="utf-8").splitlines()
+            state = {"sess": sess, "tokenizer": PyWordPieceTokenizer(vocab_lines)}
+            self._tf_state_cached = state
+            return state
+        except Exception:
+            self._tf_state_cached = False
+            return None
+
+    def _tf_scores(
+        self,
+        ordered: pd.DataFrame,
+        cols: dict[str, str],
+        story_ids: np.ndarray,
+    ) -> np.ndarray:
+        """Transformer column: the final int8 model's P(key) per ordered row;
+        0.0 exactly on Noise rows (the parity check pinned the training rule:
+        the fine-tune dataset held the 52,374 non-noise rows, and the 5,402
+        zero rows are the Noise rows).  Raises on any failure — _stage2_scores
+        catches and falls back to the 31-column model.  `self._tf_override`
+        (an array for the current album) replaces the ONNX path when set —
+        the serving-exact replica harness uses it to feed fold-model scores."""
+        override = getattr(self, "_tf_override", None)
+        if override is not None:
+            return np.asarray(override, dtype=float)
+        state = self._tf_state()
+        if state is None:
+            raise RuntimeError("transformer seam unavailable")
+        texts = self.build_ranker_inputs(ordered, cols, story_ids)
+        xids, xmask, xtt = state["tokenizer"].encode_batch(texts)
+        xids = np.asarray(xids, dtype=np.int64)
+        xmask = np.asarray(xmask, dtype=np.int64)
+        xtt = np.asarray(xtt, dtype=np.int64)
+        n = xids.shape[0]
+        out = np.empty(n, dtype=float)
+        b = _TF_BATCH
+        for s in range(0, n, b):
+            rows = min(s + b, n) - s
+            xi = np.zeros((b, _TF_MAX_LEN), dtype=np.int64)
+            xm = np.zeros((b, _TF_MAX_LEN), dtype=np.int64)
+            xt = np.zeros((b, _TF_MAX_LEN), dtype=np.int64)
+            xi[:rows] = xids[s:s + rows]
+            xm[:rows] = xmask[s:s + rows]
+            xt[:rows] = xtt[s:s + rows]
+            logits = state["sess"].run(
+                None, {"input_ids": xi, "attention_mask": xm,
+                       "token_type_ids": xt})[0]
+            out[s:s + rows] = 1.0 / (1.0 + np.exp(-logits[:rows, 0].astype(float)))
+        tf = np.asarray(out, dtype=float)
+        tf[np.asarray(story_ids) == NOISE_ID] = 0.0
+        return tf
 
     def _stage2_feature_matrix(
         self,
