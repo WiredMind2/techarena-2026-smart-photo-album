@@ -1,0 +1,12 @@
+{
+ "title_tokens": 0.6181,
+ "gist_tokens": 0.3832,
+ "story_size_rel": 0.106,
+ "noise_rate_rel": 0.0176,
+ "_noise_floor": {
+  "title_tokens": 0.3091,
+  "gist_tokens": 0.1916,
+  "story_size_rel": 0.053,
+  "noise_rate_rel": 0.0088
+ }
+}
