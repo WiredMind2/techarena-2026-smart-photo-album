@@ -229,3 +229,11 @@ Chain of measurements after the int8-impact surprise (mean −1.653, 38/40 album
 **Form protocol (Dec 13):** if nothing was fired after 58405, do not submit — the form already holds 99190a92. If a hunt candidate was fired and failed, re-upload the best zip (sha-checked) and record it as P16. Never use the last 2 hours before the deadline.
 
 **Annotator agreement protocol (when the kit chunks complete):** score the LLM's picks through the official highlights term (k from the ground-truth count, the picks through kit_dl/local_score.py) — directly comparable to our 47.75 and the 74.5 rank-10 implies. Split beat-last vs the rest. Bootstrap CI over stories. No training use (the corpus re-gate at −18.97 is the warning).
+
+## US-017 — the generator-artifact hunt: NO SIGNAL EXISTS (2026-12-12, the census verdict)
+
+The final unexplored family (Opus's decision d): 89 non-semantic features censused on 57,776 rows — event_id positional/parity/modular patterns, timestamp microsecond structure, Gap_from_prev format classes, raw JSON string structure (field order, entity-tag counts, lengths), lat/lng precision, row positions, and cross-channel interactions. **No feature reaches the pre-registered 0.70 within-story AUC**; best non-encoded = 0.540. The family ceiling (held-out within-story AUC, GroupKFold): artifact features alone 0.598, + true-story position 0.674 — vs stage-1 text 0.804-0.858. **The family cannot produce rank-10's implied 74.5 highlights.**
+
+One real mechanism documented: the published timestamps are a RE-GRIDDED timeline (bursts share seconds; story gaps compressed to ~90-130 s) while the unused `Gap_from_prev` column preserves the generator's semantic timeline ("22h/24h" at story boundaries, P(new_story|h)=0.68). The boundary oracle was already at 0.9995 AUC with the base 9-feature model (2-8 errors/fold); gap features flip ~4 pairs/fold and net-worsen errors (9.4→10.4) — killed at the pair level, 0 of 2 gate variants spent, server seg 96.5 stands.
+
+**The hunt closes the campaign's signal inventory: every family — caption semantics, burst structure, transformers, corpora, generator artifacts — is measured-closed. The endgame is HOLD: the 76.2 artifact (verified 4×), the form protocol, and the documentation.** Deliverables: src/lane_artifact_REPORT.md + the census/probe/pairtest scripts; nothing outside the lane touched.
