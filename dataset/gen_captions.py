@@ -104,6 +104,8 @@ def main() -> int:
                 remaining -= take
                 n_captions += take
         df["Caption"] = caps
+        if "story_type" not in df.columns:
+            df["story_type"] = df.groupby("story_id")["Labels"].transform("first")
         df.to_csv(p, sep="\t", index=False)
     print(f"captions assigned: {n_captions} rows across {len(files)} albums; "
           f"stories without a category pool: {n_no_pool}")

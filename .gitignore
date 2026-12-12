@@ -23,3 +23,5 @@ dist/
 .venv-tf/
 .env.corpus
 data/corpus/
+pipeline_data_corpus/
+best_submission_*.zip
