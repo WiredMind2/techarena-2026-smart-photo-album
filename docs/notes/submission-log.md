@@ -217,3 +217,15 @@ Chain of measurements after the int8-impact surprise (mean −1.653, 38/40 album
 2. The ranker slice is rejected by the same evidence: corpus key labels would train the ranker on the corpus caption distribution — the P14-class mismatch, guaranteed.
 3. The annotator validation continues as a MEASUREMENT (the agreement % answers "how well can an LLM reproduce the competition annotator" — a portfolio datapoint, with no training consequence).
 4. The corpus ships as a documented negative result: the dataset-in-the-exact-format idea, executed end-to-end per the approved spec, measured honestly, and rejected by the pre-written gate. The 76.2 artifact stands.
+
+## FINAL STATE (2026-12-12, the Opus endgame checkpoint)
+
+**Final artifact: `best_submission_20261211.zip` (99190a92) — 76.2/100 verified FOUR times on the server (58287, 58308, 58316, 58405).** Decomposition: cat ≈ 93.8, seg ≈ 96.5, highlights = 47.75 (probe-measured). Rank 65/70.
+
+**Transfer table (the complete record):** structural changes ≈ 0.85 slope (P3/P4/P5 transferred); late component refits ≈ 0 (P7/P8); controlled selection rule −0.1 (P12); transformer column −0.3 (P14); corpus-mixed training −19 local (the fair re-gate, never submitted).
+
+**CEILING RETRACTION (the Opus leaderboard arithmetic):** the "metadata-only ceiling ~77-79" claim is RETRACTED — rank-10 = 89.8 requires highlights ≥ 74.5 even with perfect cat/seg, so at least ten teams have a highlights signal we have not found. Our ceiling estimate measured OUR failure to find the signal, not the data's. The signal family never examined: **non-semantic generator artifacts** (event_id patterns, timestamp sub-second structure, Gap_from_prev formats, JSON string structure, lat/lng precision) — the final hunt (US-017 lane) targets exactly this family with the go bar Δhl ≥ +15 held-out.
+
+**Form protocol (Dec 13):** if nothing was fired after 58405, do not submit — the form already holds 99190a92. If a hunt candidate was fired and failed, re-upload the best zip (sha-checked) and record it as P16. Never use the last 2 hours before the deadline.
+
+**Annotator agreement protocol (when the kit chunks complete):** score the LLM's picks through the official highlights term (k from the ground-truth count, the picks through kit_dl/local_score.py) — directly comparable to our 47.75 and the 74.5 rank-10 implies. Split beat-last vs the rest. Bootstrap CI over stories. No training use (the corpus re-gate at −18.97 is the warning).
