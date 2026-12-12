@@ -19,8 +19,9 @@ No `docs/agile/` existed; no archive. IDs scanned before minting: pack created e
 | [US-012](items/US-012.md) | Highlights campaign: every text-model family measured and closed | 8 | Done |
 | [US-013](items/US-013.md) | Context-window + delta-text features for the key ranker | 5 | Done |
 | [US-014](items/US-014.md) | Caption forensics: miss taxonomy, controlled rules, P12 server verdict | 8 | Done |
-| [US-015](items/US-015.md) | Cross-fitted transformer column in serving (tf32 seam) | 8 | In progress |
+| [US-015](items/US-015.md) | Cross-fitted transformer column in serving (tf32 seam) | 8 | Done (measurement: P14 75.9 vs 76.2 — rejected) |
+| [US-016](items/US-016.md) | corpus-gen: 10x exact-format dataset, built and rejected by measurement | 8 | Done |
 
-US-001…US-010 done 2026-12-09/10; US-011…US-014 done 2026-12-10/11 (learned boundaries, the highlights campaign, ctx/delta text, caption forensics); US-015 (the cross-fitted transformer seam) in progress - server verification = P14. Server best **76.2** (Submission 58287, Dec 10; server decomposition: cat ≈ 93.8, seg ≈ 96.5, highlights = 47.75). Server progression: 68.0 → 68.8 → 70.0 → 75.9 → 76.0 → 76.2. **Transfer pattern (8 change-bearing submissions): structural changes transferred at ~0.85 slope; late component refits and a controlled selection rule delivered ≈ 0 - the kit-album CV is a no-go filter only at margins ≤ +2.** All remaining score levers are measured and closed in `docs/notes/submission-log.md`; P14 is the last staged candidate.
+US-001…US-016 all closed through 2026-12-12. Server best **76.2** (Submission 58287/58405; decomposition: cat ≈ 93.8, seg ≈ 96.5, highlights = 47.75). Server progression: 68.0 → 68.8 → 70.0 → 75.9 → 76.0 → 76.2. **Transfer pattern: structural ≈ 0.85 slope; four late candidates (refits, a selection rule, the transformer column) delivered +0.1/+0.2/−0.1/−0.3 — the kit-album CV is a no-go filter only.** The corpus experiment (US-016) is the capstone negative result: a 10× exact-format dataset REJECTED by the fair held-out re-gate (−18.97). **The final artifact is `best_submission_20261211.zip` (99190a92, 76.2 verified 4× on the form).** All levers measured and closed in `docs/notes/submission-log.md`.
 
 Rules: scan this index before minting an id; ids never reused; statuses `Ready | In progress | Done`.
