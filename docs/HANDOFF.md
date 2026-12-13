@@ -120,3 +120,16 @@ The earlier campaign (before the scene selector) also closed: per-photo TF-IDF, 
 - **Git Bash heredocs collapse backslashes:** write regex-heavy scripts with a file-writing tool, not a heredoc.
 - **CV-harness lazy-load trap:** see `AGENTS.md`; segmentation inside `process_album` lazy-loads the all-40 boundary model.
 - **Submission order:** the best counts. Use the remaining slots only on candidates with a real out-of-fold gain, ideally ≥ +1 total, since small gains have not transferred.
+
+## 8. In flight when this session stopped (2026-12-13 morning)
+
+- **Transformer long shot, ready to run:**
+  1. CUDA torch was being installed into a separate venv `.venv-gpu/` (gitignored). The install log is `eval_out/choice/gpu_install.log`; check that it ends with `torch … cuda True`, or rerun the install command at the top of that log.
+  2. Candidates are already exported: `eval_out/choice/cands.jsonl` (14,152 rows, from `hunt_out/research/export_cands.py`).
+  3. Train with `.venv-gpu/Scripts/python.exe -u hunt_out/research/tf_listwise.py`: MiniLM-L6, listwise loss per story, 5-fold OOF → `tf_oof.npy`.
+  4. Evaluate with `.venv/Scripts/python.exe -u hunt_out/research/tf_eval.py`: alone, z-blend, and as a re-ranker feature, against 83.17.
+  5. Ship only on a clear OOF gain; serving would need ONNX int8 + the embedded WordPiece tokenizer + a latency guard.
+- **Also measured this morning** (`hunt_out/FINDINGS.md`, last section):
+  - re-ranker capacity sweep: 80.2–83.2;
+  - noise style classifier: about +0.09 total, not integrated;
+  - owner / kind / Labels / kNN / expected-F1 features or rules: all flat.

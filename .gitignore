@@ -32,3 +32,4 @@ huawei-album-research/
 
 # Untracked probe builds moved under probes/ (2026-12-13)
 probes/probe_c*/
+.venv-gpu/
