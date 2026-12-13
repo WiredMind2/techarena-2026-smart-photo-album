@@ -2,7 +2,13 @@
 
 ## Recommended candidate · December 13
 
-Use `submissions/submission_mixed.zip` for the last upload if no stronger candidate emerges. It is unsubmitted. Rebuild with `.venv/Scripts/python.exe -u hunt_out/build9.py`. Two build runs agreed byte for byte. The latest server score is **92.4** for 58550. The user handles uploads.
+**Use `submissions/submission_sessions.zip` for the last attempt.** It is unsubmitted. Two clean builds agreed byte for byte. Rebuild with `.venv/Scripts/python.exe -u hunt_out/build10.py`. The latest confirmed result is 92.4 for 58550. The user handles uploads.
+
+The latest candidate scored **95.91 and 95.81 locally**, up 0.40 and 0.48 on the same splits. These improvements fall short of the 2.6 points required on the server. Both splits use the same development albums. [US-024](work/items/US-024.md) includes archive checks, the remaining uncertainty and the simulations under changes of caption style.
+
+## Earlier mixed candidate · December 13
+
+The archive `submissions/submission_mixed.zip` is also unsubmitted. Rebuild with `.venv/Scripts/python.exe -u hunt_out/build9.py`. Two build runs agreed byte for byte.
 
 The mixed model scored 95.88 and 95.78 across two sets of five folds on the same 40 albums. It improved every fold over 58550. It also fixed a large loss when combining albums of different caption styles in a simulation. We do not know whether that case appears on the server. [US-023](work/items/US-023.md) records the paired comparisons and archive checks. The 95 goal remains unconfirmed.
 

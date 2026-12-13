@@ -249,3 +249,5 @@ One real mechanism documented: the published timestamps are a RE-GRIDDED timelin
 | pending | `eval_out/choice/submission_type.zip` (+ balanced type model, flattened type text) | — | OOF type accuracy 93.96 → 95.95, expected about +0.6 |
 
 The current best is 2.6 points short of 95. With other components unchanged this would require a 6.5-point gain in server highlights. The server supplied only the total for 58550.
+
+The latest unsubmitted archive is `submissions/submission_sessions.zip`. It scored 95.91 and 95.81 across two local splits on the same albums. The [validation notes](../work/items/US-024.md) include the ZIP hash and the limitations of the simulations. The final server attempt remains with the team.

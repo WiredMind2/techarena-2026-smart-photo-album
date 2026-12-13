@@ -28,6 +28,7 @@ best_submission_*.zip
 submissions/submission_context.zip
 submissions/submission_coverage.zip
 submissions/submission_mixed.zip
+submissions/submission_sessions.zip
 
 # Probe artifacts (contain competition data) and research corpus
 probe_p*/

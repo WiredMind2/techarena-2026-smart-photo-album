@@ -36,15 +36,15 @@ def combine(first, second):
     return pair
 
 
-def run():
+def run(*, source=build9.source, fit_choice=train9.fit, version="9", label="mixed"):
     albums = train7.albums()
-    current = cv7.implementation(build9.source)
+    current = cv7.implementation(source)
     previous = cv7.implementation(build7.source)
     entries = []
     start = time.monotonic()
     for fold, test in enumerate(np.array_split(np.arange(len(albums)), 5)):
         train = [df for j, df in enumerate(albums) if j not in test]
-        new = cv7.fit(current, train, train9.fit)
+        new = cv7.fit(current, train, fit_choice)
         old = previous.__new__(previous)
         old.__dict__.update(vars(new))
         groups = [[], []]
@@ -62,7 +62,7 @@ def run():
         for i, j in zip(*groups):
             album = combine(albums[i], albums[j])
             record = {"fold": fold, "left": i, "right": j}
-            for name, pipe in [("context", old), ("mixed", new)]:
+            for name, pipe in [("context", old), (label, new)]:
                 predicted = pipe.process_album(album[INPUT_COLUMNS].copy())
                 assert pipe.choice_active and np.array_equal(
                     predicted.event_id, album.event_id
@@ -88,9 +88,9 @@ def run():
     out = train7.ROOT / "eval_out" / "choice"
     out.mkdir(parents=True, exist_ok=True)
     stats = pd.DataFrame(entries)
-    stats.to_csv(out / "paired9.csv", index=False)
+    stats.to_csv(out / f"paired{version}.csv", index=False)
     print(stats.iloc[:, 3:].mean().round(3).to_dict())
-    delta = stats.mixed_total - stats.context_total
+    delta = stats[label + "_total"] - stats.context_total
     print(
         "mean gain",
         round(delta.mean(), 3),

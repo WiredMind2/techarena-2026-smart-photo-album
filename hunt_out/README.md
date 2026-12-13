@@ -1,6 +1,8 @@
 # hunt_out: the scene-structured highlight selector
 
-The leading unsubmitted candidate is **mixed**. Run `.venv/Scripts/python.exe -u hunt_out/build9.py` to create `submissions/submission_mixed.zip`. Add `--cv sorted` or `--cv rotated` to reproduce the 95.88 and 95.78 local checks. [US-023](../docs/work/items/US-023.md) records the training dependency, exact archive digest and limits of the simulations.
+The leading unsubmitted candidate is **sessions**. Run `.venv/Scripts/python.exe -u hunt_out/build10.py` to create `submissions/submission_sessions.zip`. Add `--cv sorted` or `--cv rotated` to reproduce the 95.91 and 95.81 local checks. Use `--cv paired` to compare with 58550 on combined albums. See [US-024](../docs/work/items/US-024.md) for the evidence and digest.
+
+The preceding **mixed** candidate reached 95.88 and 95.78 locally. Run `.venv/Scripts/python.exe -u hunt_out/build9.py` to create `submissions/submission_mixed.zip`. [US-023](../docs/work/items/US-023.md) records the shared training dependency, archive digest and limits of the simulations.
 
 The unsubmitted **coverage** candidate reached 95.79 and 95.70 on the two local splits. Build it with `.venv/Scripts/python.exe -u hunt_out/build8.py`. [US-022](../docs/work/items/US-022.md) records the gains, regressions and stress simulations. Its archive is `submissions/submission_coverage.zip`.
 
@@ -10,6 +12,8 @@ The code behind server scores 84.7, 88.7 and 89.3. The status and next steps liv
 
 | File | Role |
 |---|---|
+| `build10.py`, `sessions.py` | Handle short events and isolated photos, build the standalone ZIP and evaluate its source |
+| `quarters10.py`, `stress10.py` | Hold out calendar quarters and check style changes in interleaved albums |
 | `serving9.py`, `train9.py` | Handle changes in caption style, distill caption scores for rare albums and rank photos in bursts |
 | `build9.py`, `stress9.py`, `paired9.py` | Build and validate the mixed model, check grouping in both orders and score combined albums end to end |
 | `serving8.py`, `train8.py` | Style and venue handling, subject coverage and probability of a highlight given earlier choices |

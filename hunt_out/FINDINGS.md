@@ -1,5 +1,15 @@
 # Smart Photo Album model review · 2026-12-12
 
+## December 13 · Sessions candidate, unsubmitted
+
+**Recommended for the last attempt.** The archive reached **95.91 and 95.81** on the two five-fold runs. It improved all ten fold comparisons against 58550. With the same splits that scored 95.51 and 95.33 before the 92.4 result, the new gains are +0.40 and +0.48. They do not establish that 95 is likely on the server. [US-024](../docs/work/items/US-024.md) contains the measurements, commands and archive hash.
+
+This version learns which singleton photos look out of place using repeated observations from different training albums. It also identifies short sessions with very few camera variants. These changes improved four albums on both five-fold splits and left the remaining 36 unchanged relative to mixed. There were four gains and ten ties against mixed in the end-to-end simulation. The 14 combined albums averaged 95.09, compared with 82.47 for 58550 and 94.96 for mixed.
+
+Holding out entire starting quarters gave 94.98 for context, 95.38 for mixed and 95.40 for sessions. All four quarterly means improved over context. The first and third quarter means remained below 95. These are alternative splits of the same albums.
+
+I also tested a model that infers how many photos are allowed for each subject, marginalizing over possible subject assignments. Its training fit did not generalize well to held-out albums. An expanded set of subject comparisons with previously selected and skipped photos gave at best +0.027 total points in a preliminary five-fold check, losing on two folds. Neither experiment is in the ZIP. Local exploratory outputs are `eval_out/choice/dp10.log` and `eval_out/choice/novel10.log`.
+
 ## December 13 · Mixed candidate, unsubmitted
 
 The two album-held-out runs scored **95.88 and 95.78**. The gains over the 92.4 submission were +0.38 and +0.45 local points. The mixed model improves seven albums and leaves the other 33 unchanged compared with coverage on each split. See [US-023](../docs/work/items/US-023.md) for checks and commands.

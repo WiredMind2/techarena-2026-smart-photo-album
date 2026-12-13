@@ -27,6 +27,7 @@ No `docs/agile/` existed; no archive. IDs scanned before minting: pack created e
 | [US-021](items/US-021.md) | Story reconstruction and highlight ranking in context (server 92.4) | 8 | Done |
 | [US-022](items/US-022.md) | Improve the last submission candidate and check sensitivity to album style | 5 | Done |
 | [US-023](items/US-023.md) | Distill caption scores for rare albums and test mixed styles | 5 | Done |
+| [US-024](items/US-024.md) | Handle short sessions and isolated off-topic photos | 3 | Done |
 
 US-017 is the generator-artifact hunt recorded in `docs/notes/submission-log.md` (no item file). The scene selector took the server from 76.2 to 88.7. US-019 and US-020 reached 89.3 together in submission 58545. **US-021 is the current best at 92.4 in submission 58550.** See `hunt_out/FINDINGS.md` for the measurements.
 
