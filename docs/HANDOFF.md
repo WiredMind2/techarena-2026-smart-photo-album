@@ -2,9 +2,13 @@
 
 ## Recommended candidate · December 13
 
-**Use `submissions/submission_sessions.zip` for the last attempt.** It is unsubmitted. Two clean builds agreed byte for byte. Rebuild with `.venv/Scripts/python.exe -u hunt_out/build10.py`. The latest confirmed result is 92.4 for 58550. The user handles uploads.
+**Use `submissions/submission_sequence.zip` for the last attempt.** The user handles uploads. The last confirmed server score is **92.4** on 58550. Keep its archive unchanged. Rebuild the new candidate with `.venv/Scripts/python.exe -u hunt_out/build13.py`. For scoring, add `--cv sorted` or `--cv rotated`.
 
-The latest candidate scored **95.91 and 95.81 locally**, up 0.40 and 0.48 on the same splits. These improvements fall short of the 2.6 points required on the server. Both splits use the same development albums. [US-024](work/items/US-024.md) includes archive checks, the remaining uncertainty and the simulations under changes of caption style.
+Sequence scored **96.52 and 96.51 locally**. Its gains over 58550 on those splits were 1.01 and 1.18 points. The only two albums with mostly unique titles are much harder, and the hidden mix is unknown. The gains fall short of the 2.6 points needed to reach 95 on the server if the earlier local gap persists. [US-025](work/items/US-025.md) records the exact archive, additional validation splits and limitations.
+
+## Earlier sessions candidate · December 13
+
+`submissions/submission_sessions.zip` is unsubmitted. Rebuild with `.venv/Scripts/python.exe -u hunt_out/build10.py`. It scored **95.91 and 95.81 locally**. [US-024](work/items/US-024.md) includes archive checks and simulations under changes of caption style.
 
 ## Earlier mixed candidate · December 13
 

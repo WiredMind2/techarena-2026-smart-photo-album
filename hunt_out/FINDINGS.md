@@ -1,8 +1,20 @@
 # Smart Photo Album model review · 2026-12-12
 
+## December 13 · Sequence candidate, unsubmitted
+
+**Recommended for the last attempt.** The two five-fold means reached **96.52 and 96.51**. The same checks gave 95.51 and 95.33 for the model that scored 92.4 on the server. Sequence improved all ten fold means and 37 and 40 of the individual album comparisons, respectively. See [US-025](../docs/work/items/US-025.md) for the commands, blocked splits and archive verification.
+
+Grouping held-out albums by starting quarter, latitude and longitude gave **96.37, 96.31 and 96.48** respectively. The quarter and latitude checks informed the final activity and campsite rules. The subsequent longitude check also improved all five fold means over both 58550 and sessions.
+
+The first new network compares a scene with up to 14 earlier candidates in that story. The second estimates the value of the current photo given previous selections. It follows up to 12 plausible selection histories during inference. Each model trains on CPU, then exports NumPy parameters. A classifier using expressions and action cues handles the rare albums with different titles for almost every photo.
+
+Improving the grouping and the first comparison model brought both runs above 96.3. Adding the conditional comparison raised them by another 0.10 and 0.14 points. More text features, pairwise vocabulary overlap and a symmetric comparison did not reliably improve the selector. A separate experiment that ranked photos by their differences from others in the same burst traded gains on one rare album for losses on the other.
+
+In the simulation that combined two held-out albums of different styles, sequence averaged 95.89 against 82.47 for 58550 and won all 14 comparisons. The hidden mix of album styles is unknown. The two development albums with mostly distinct titles still average around 79 and are too few to establish the likely error on other authors' albums.
+
 ## December 13 · Sessions candidate, unsubmitted
 
-**Recommended for the last attempt.** The archive reached **95.91 and 95.81** on the two five-fold runs. It improved all ten fold comparisons against 58550. With the same splits that scored 95.51 and 95.33 before the 92.4 result, the new gains are +0.40 and +0.48. They do not establish that 95 is likely on the server. [US-024](../docs/work/items/US-024.md) contains the measurements, commands and archive hash.
+The archive reached **95.91 and 95.81** on the two five-fold runs. It improved all ten fold comparisons against 58550. With the same splits that scored 95.51 and 95.33 before the 92.4 result, the gains were +0.40 and +0.48. They do not establish that 95 is likely on the server. [US-024](../docs/work/items/US-024.md) contains the measurements, commands and archive hash.
 
 This version learns which singleton photos look out of place using repeated observations from different training albums. It also identifies short sessions with very few camera variants. These changes improved four albums on both five-fold splits and left the remaining 36 unchanged relative to mixed. There were four gains and ten ties against mixed in the end-to-end simulation. The 14 combined albums averaged 95.09, compared with 82.47 for 58550 and 94.96 for mixed.
 

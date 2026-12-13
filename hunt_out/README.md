@@ -1,6 +1,8 @@
 # hunt_out: the scene-structured highlight selector
 
-The leading unsubmitted candidate is **sessions**. Run `.venv/Scripts/python.exe -u hunt_out/build10.py` to create `submissions/submission_sessions.zip`. Add `--cv sorted` or `--cv rotated` to reproduce the 95.91 and 95.81 local checks. Use `--cv paired` to compare with 58550 on combined albums. See [US-024](../docs/work/items/US-024.md) for the evidence and digest.
+The leading unsubmitted candidate is **sequence**. Run `.venv/Scripts/python.exe -u hunt_out/build13.py` to create `submissions/submission_sequence.zip`. Add `--cv sorted` or `--cv rotated` to reproduce the 96.52 and 96.51 local checks. Use `--cv paired` for combined albums. The two neural networks train locally on CPU with PyTorch. The standalone ZIP runs both with NumPy. See [US-025](../docs/work/items/US-025.md) for the evidence, dependencies and digest.
+
+The earlier **sessions** model scored 95.91 and 95.81. Run `.venv/Scripts/python.exe -u hunt_out/build10.py` to create `submissions/submission_sessions.zip`. See [US-024](../docs/work/items/US-024.md) for the evidence and digest.
 
 The preceding **mixed** candidate reached 95.88 and 95.78 locally. Run `.venv/Scripts/python.exe -u hunt_out/build9.py` to create `submissions/submission_mixed.zip`. [US-023](../docs/work/items/US-023.md) records the shared training dependency, archive digest and limits of the simulations.
 
@@ -12,6 +14,10 @@ The code behind server scores 84.7, 88.7 and 89.3. The status and next steps liv
 
 | File | Role |
 |---|---|
+| `build13.py`, `conditional13.py` | Track plausible earlier highlights, limit repeat subjects, recover campsite photos and handle seasonal activities |
+| `blocked13.py`, `compare13.py` | Hold out calendar or geographic groups and compare per-album results across versions |
+| `build12.py`, `train12.py`, `relation12.py`, `expressive.py` | Train and export the two neural comparisons, score scene pairs and rank individual frames in mostly unique-title albums |
+| `build11.py`, `venue11.py` | Learn caption patterns for off-topic photos and resolve changes of activity |
 | `build10.py`, `sessions.py` | Handle short events and isolated photos, build the standalone ZIP and evaluate its source |
 | `quarters10.py`, `stress10.py` | Hold out calendar quarters and check style changes in interleaved albums |
 | `serving9.py`, `train9.py` | Handle changes in caption style, distill caption scores for rare albums and rank photos in bursts |
