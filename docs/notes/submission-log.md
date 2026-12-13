@@ -237,3 +237,14 @@ The final unexplored family (Opus's decision d): 89 non-semantic features census
 One real mechanism documented: the published timestamps are a RE-GRIDDED timeline (bursts share seconds; story gaps compressed to ~90-130 s) while the unused `Gap_from_prev` column preserves the generator's semantic timeline ("22h/24h" at story boundaries, P(new_story|h)=0.68). The boundary oracle was already at 0.9995 AUC with the base 9-feature model (2-8 errors/fold); gap features flip ~4 pairs/fold and net-worsen errors (9.4→10.4) — killed at the pair level, 0 of 2 gate variants spent, server seg 96.5 stands.
 
 **The hunt closes the campaign's signal inventory: every family — caption semantics, burst structure, transformers, corpora, generator artifacts — is measured-closed. The endgame is HOLD: the 76.2 artifact (verified 4×), the form protocol, and the documentation.** Deliverables: src/lane_artifact_REPORT.md + the census/probe/pairtest scripts; nothing outside the lane touched.
+
+## 2026-12-12/13 — scene selector (US-018) and the US-019/US-020 candidates
+
+| Submission | ZIP | Server | Local evidence |
+|---|---|---:|---|
+| 58532 | `eval_out/choice/submission_choice.zip` (conditional-logit scene selector) | **84.7** | OOF highlights 71.80 vs 47.34 rebuilt baseline |
+| 58542 | `eval_out/choice/submission_rerank.zip` (integer selector + type-aware re-ranker) | **88.7** | OOF highlights 83.17; +4.0 server vs +4.5 expected |
+| pending | `eval_out/choice/submission_type.zip` (+ balanced type model, flattened type text) | — | OOF type accuracy 93.96 → 95.95, expected about +0.6 |
+| pending | `eval_out/choice/submission_unique.zip` (+ unique-title album rule) | — | Bologna/Krakow highlights about 21 → 33 (in-sample), expected about +0.2 |
+
+The structure behind the highlights gain and the list of measured-flat ideas are in `hunt_out/FINDINGS.md`. The 95 target needs highlights about 93 on the server (now about 79); no measured lever reaches it.

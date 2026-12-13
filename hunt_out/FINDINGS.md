@@ -1,0 +1,169 @@
+# Smart Photo Album model review · 2026-12-12
+
+**Test the scene ranker next.** Keep the verified 76.2 archive as the fallback. The new ZIP has only been evaluated locally. No upload or platform interaction took place.
+
+## What changed
+
+The existing pipeline identifies stories and categories well. The submission log estimates about 93.8 for categorization, 96.5 for segmentation and 47.75 for highlights on the server. Highlights carry 40% of the total. Even taking both other components to 100 would add only about 2.9 points at fixed highlights. P14 already tested a small transformer and scored 75.9. The synthetic corpus hurt the local structure models. Neither result establishes a ceiling for a different ranking objective.
+
+Several shots can describe the same scene even if their titles differ. In 22 albums, recurring caption endings identify camera variants. The new model learns those endings from training captions whose titles start with phrases such as “Wider view of”. When over 10% of an album's captions have recognized endings, they indicate continuations. Otherwise the model groups consecutive identical titles. A story boundary always starts a new scene. As a descriptive check on the labeled corpus, only **one of 17,662 non-noise scenes** formed this way contained multiple true highlights. That count uses true stories for inspection only.
+
+For each true highlight, conditional logistic regression compares its score against its siblings and photos from scenes and titles that have no selected photo. It excludes already selected alternatives from other scenes. This approximates the choice the model must make at inference. The other campaign's within-burst comparison only saw siblings. That misses the decision about which scenes deserve any highlight.
+
+The score uses binary word matches, including matches inside longer words, two-word phrases from the title and gist, and nine position features. Two rounds of regularization shrink inconsistent text effects. The final fit retained 81 word terms, 49 phrases and 60 recurring endings. Inference first takes each scene's highest-scoring photo, then skips repeated exact titles, stopping at the existing predicted story quota. A story can receive fewer picks if there are too few distinct winners. The original model handles missing selector artifacts or an album with no titles.
+
+## Paired results
+
+The reference recreates the submitted architecture inside each of five splits of eight entire city albums. It fits the word and character type model, word-only boundary vectorizer, learned boundaries, noise model, six-feature count model, context-aware ranker and 31-column second stage on the respective training splits. The fold pipeline blocks disk loading. Every reference test album used the 31-column path. The reranker sees only titles, gists, predicted stories and the quotas recovered from the reference picks. Each arm is scored by the kit's official per-album scorer. Category and segmentation scores are identical by construction.
+
+| Local evaluation | Highlights | Total | Total change | Albums improved |
+|---|---:|---:|---:|---:|
+| Rebuilt reference | 47.34 | 75.88 | — | — |
+| Scene ranker | **71.80** | **85.66** | **+9.78** | **40/40** |
+| Shift ranker fold boundaries by four albums | 71.14 | 85.40 | +9.52 | 40/40 |
+| Train on all eligible albums, including high title diversity | 70.28 | 85.05 | +9.18 | 40/40 |
+
+The primary paired change was +24.46 highlight points (album SE 1.01), or +9.78 total (album SE 0.41). Total changes by fold were +8.78, +9.04, +11.00, +10.43 and +9.67. The rotation refits only the new ranker and holds the existing out-of-fold stories and counts fixed. The SE describes variation across these albums, not uncertainty on the competition server.
+
+### Which parts contributed
+
+| Controlled change from the final model | Highlight Dice | Loss from 71.80 |
+|---|---:|---:|
+| Train per-photo logistic regression with the same input features, penalty schedule and decoding | 62.68 | 9.12 |
+| Keep the conditional model but take plain top-k | 57.87 | 13.93 |
+| Keep the conditional model and suppress exact titles only | 67.10 | 4.70 |
+
+These changes overlap and cannot be added. Conditional training beat the corresponding per-photo model on 38 albums, tied on one and lost on one. The full model's improvement was present in both caption styles. Highlight Dice increased from 40.20 to 65.31 on the 18 albums with fewer recurring endings and from 53.19 to 77.11 on the other 22.
+
+## Risks and next experiment
+
+The city albums were repeatedly used for model development. The first two folds informed the final feature and penalty settings. Rotation measures sensitivity to the split, not generalization to an unseen generator. The official score remains unknown. A rounded leaderboard score alone cannot identify the other teams' methods or prove that a gated model never ran.
+
+I used a 60% distinct-title threshold for the new ranker's training data. This excluded Bologna and Krakow from its final fit, leaving 4,559 chosen photos in 38 albums. Both cities remained in evaluation. Their highlights were 23.85 and 20.77 respectively. Including high-diversity albums in training helped them slightly but reduced the overall mean by 0.61. The next experiment should target that specific failure mode by learning scene continuity from adjacent caption entities and time gaps when titles rarely repeat. Validate on entire unseen albums and retain the current path unless the replacement helps those albums without damaging the rest.
+
+## Audit notes
+
+- The saved dashboard predictions score 42.79 highlights. Its exporter fits the initial ranker without title context, while the archived vocabulary includes the context tokens. Use the rebuilt 47.34 reference for the headline comparison. The rebuild follows the checked-in stage-two trainer, including its inner scoring path that omits neighbor titles. This is an architecture reconstruction and cannot be a held-out score from the all-album archive itself.
+- The earlier transformer re-gate uses the final all-album column. Its explicit 32-column estimator also lacks a separate 31-column control in that script. Those numbers are unsuitable as a clean paired reference. The recorded P14 server result remains useful.
+- The noise experiments that reported near-perfect AUC group by the true story ID, which supplies the noise label. On input-only held-out rows the neighbor-only classifier reached AUC 0.9875 and the text baseline reached 0.9935. A combined model would be another experiment. No noise change ships.
+- The reported external SVM result could not be reproduced from the summary alone. With true stories and counts, the baseline scored 42.46 and a balanced linear SVM with C=1 scored 41.86. This does not rule out other SVM settings.
+
+## Artifact and verification
+
+The separate candidate is `eval_out/choice/submission_choice.zip` (22,243,813 bytes, SHA-256 `4ebc233e924b4842f45e75d9048177604494e4e44a95c7857a52cfa2de63ef07`). Its only top-level entries are the standalone pipeline and its data directory. The production source, root submission and verified best archive are unchanged. Both original ZIPs still have SHA-1 `99190a9213a93447809f7a2b960b22dea54e00e8`.
+
+The isolated Python process ran the extracted ZIP on two real albums, checked order invariance and verified that disabling the new path restored the 31-column path with identical grouping and types. A 10,000-row stress input assembled from kit rows took 6.86 seconds with a peak working set of 294.8 MiB. This is a local timing measurement. The standalone scorer's numeric scores and picks matched the independent sparse-matrix calculation on all 40 held-out albums. A fresh fit reproduced the packaged weights.
+
+The existing repository tests gave 42 passes and 11 failures with the default transformer switch off. All 11 passed when run again with the switch enabled in the test process. The root builder also requires an active transformer. The separate candidate builder checks the active scene selector and its 31-column fallback directly.
+
+### Reproduction from the repository root
+
+Run with the kit files, existing pipeline data and the project virtual environment. The reference fit is the slowest step. The scripts write their outputs below `eval_out`.
+
+```powershell
+$env:OMP_NUM_THREADS = "1"
+$env:OPENBLAS_NUM_THREADS = "1"
+$env:MKL_NUM_THREADS = "1"
+.venv/Scripts/python.exe -u hunt_out/baseline.py
+.venv/Scripts/python.exe -u hunt_out/train_choice.py
+.venv/Scripts/python.exe -u hunt_out/check_choice.py
+.venv/Scripts/python.exe -u hunt_out/train_choice.py --rotate
+.venv/Scripts/python.exe -u hunt_out/check_choice.py --rotate
+.venv/Scripts/python.exe -u hunt_out/train_choice.py --include-unique
+.venv/Scripts/python.exe -u hunt_out/check_choice.py --include-unique
+.venv/Scripts/python.exe -u hunt_out/ablation.py
+.venv/Scripts/python.exe -u hunt_out/build.py
+```
+
+The per-album files are `paired.csv`, `rotation.csv`, `unfiltered.csv` and `ablation.csv` in `eval_out/choice`. The optional diagnostic `hunt_out/review.py` uses the existing dashboard export to check the SVM and noise baselines. The candidate and primary evaluation have no dependency on that export.
+
+## 2026-12-12 evening: integer-weight selector (candidate `submission_int.zip`)
+
+Server result for `submission_choice.zip`: **84.7** (local CV 85.66).
+
+The new selector changes only how highlights are picked. Segmentation, categories and the count model's quota stay the same.
+
+- Score = integer caption-cue weights (75 substring terms; the `fit.py` pairwise refit on all data, `round(w/1.07)`) + 0.5 for non-first shots of a scene.
+- Scenes: templated albums use the variant suffixes. Other albums group a row with the previous one when it has the same title or the time gap is under 46 s.
+- Ties: inside a scene the latest shot wins; across scenes the earliest scene wins. Duplicate titles are skipped without using up the quota.
+
+Held-out highlights (weights refit on 4 folds, scored on the 5th, predicted stories): **80.08 vs 71.80** for the 84.7 selector. Scoring the folds without rounding gives 63.2/67.8: rounding creates the ties that the position rules then break. The gap threshold is flat from 30 to 90 s (80.05–80.08). Without the later-shot bonus the score is 76.8.
+
+Build: `hunt_out/build2.py` (serving code in `hunt_out/serving2.py`). Research and serving code flag the same rows on all 57,776 rows. Isolated run: 10k rows in 5.9 s, 295 MiB peak, shuffle-invariant. End-to-end ZIP on the 40 train albums: 81.97 vs 71.80. The weights are in-sample here. The ZIP uses the count model's quota instead of the shipped flag count, which accounts for 223 differing rows and +1.0.
+
+Tested, not shipped: an OOF HistGradientBoosting layer decides scenes ranked 4th and lower in stories whose quota is ≥ 4 (`eval_out/choice/res_pred*.py`). On predicted stories it scores 82.84 vs 80.93 (+1.9 highlights). A nested threshold choice selected 0.45 in all 5 folds. Unique-title albums are excluded. Serving it would need a shipped HGB and parity for its features.
+
+## 2026-12-12 late: long-tail layer and type-aware re-ranker (candidates 3 and 4)
+
+Headroom on predicted stories, with the integer selector at 80.93: perfect quota 82.61, true stories with true counts 83.90, perfect key scores 96.21. Nearly all the remaining error comes from choosing which scene to keep.
+
+- `submission_layer.zip` (`serving3.py`, `train_layer.py`, `build3.py`): an HGB layer decides the scenes ranked 4th and lower when a story's quota is ≥ 4 (top 3 always kept, threshold 0.45). OOF 82.42 vs 80.93. Serving and training flags match on all rows (0 mismatches). ZIP end to end on train: 85.12 with an in-sample layer.
+- `submission_rerank.zip` (`serving4.py`, `train_rerank.py`, `build4.py`): an HGB re-ranks every candidate and also sees the predicted story type and the subject tag. Same count rule for big stories. OOF **83.17**. Serving and training flags match (0 mismatches). ZIP end to end 86.91 in-sample. A check confirmed the pipeline passes per-row types (1597/1597). The type features were trained on in-sample predicted types, so they are somewhat optimistic.
+- No gain: a re-ranker without type (82.1–82.2), adding the 84.7 model's OOF conditional-logit score (82.3), and a bigger HGB (83.2, within noise).
+- Unique-title albums (Bologna, Krakow) stay on the integer rank in every candidate (≈21).
+
+Server result 2026-12-12: `submission_rerank.zip` scored **88.7** (submission 58542), +4.0 over the 84.7 ZIP; the local estimate was about +4.5.
+
+## 2026-12-13: class-balanced type model on flattened text (candidate `submission_type.zip`)
+
+Plateau on highlights with the scene-candidate framework: title-template target encoding 82.99, bagged HGB 83.05, both vs 83.17 for the shipped re-ranker.
+
+Categorization diagnosis (`eval_out/choice/type_diag.py`): 57 predicted stories typed entirely wrong account for 2,736 of 3,768 wrong rows. Rare types are under-predicted (Graduation 0.51×, Skiing 0.55×, Camping 0.63× their true row counts) and Dining Out is over-predicted (1.17×).
+
+OOF harness (`type_cv.py`, `type_cv2.py`): the shipped word+char recipe is refit on 32 albums and scored on the held-out albums' predicted stories (`review_ref_*`). Album-mean row accuracy, the official form:
+
+| Arm | Type accuracy |
+|---|---:|
+| shipped (raw serving text, plain LR) | 93.96, reproduced exactly |
+| flattened text, plain | 94.31 |
+| raw text, `class_weight="balanced"` | 95.61 |
+| **flattened text, balanced** | **95.95** |
+| flattened text, plain + prior tilt 0.7 | 96.05 (tuned, not adopted) |
+
+Balanced vs plain gains in all 5 folds (+0.5 to +2.8); 13 albums better, 1 slightly worse (porto, −3.3 pp).
+
+Build `hunt_out/build5.py` = the re-rank ZIP + a balanced LR refit on all 40 albums with the shipped vectorizers (the plain refit reproduces the shipped model on 1426/1426 training stories) + `serve_flattened_type_text=True`. Runner passes. On the 40 train albums, segmentation and highlights are identical to the 88.7 ZIP. Expected: about +2.0 categorization, so about +0.6 overall.
+
+## 2026-12-13 (early): the 95 push: what the data shows and candidate 6 (`submission_unique.zip`)
+
+The 95 goal: with categorization ≈ 96 and segmentation ≈ 96.5, it needs highlights ≈ 93 on the server (now ≈ 79). Every test below is out-of-fold against the re-ranker's 83.17 unless noted.
+
+Structure found:
+- **Templated albums: keys follow a strict priority order of moment templates per story type.** For recurring (type, base-title) pairs that co-occur in a story, the minority direction is 2.9% (shuffled-key null 35%), and 85% of pairs are never reversed (null 7%) (`priority.py`). Example: festival "Programme view" outranks "Ticket view", and the ticket becomes a key mainly when k ≥ 5–6. A Bradley-Terry priority feature learned inside each training fold gives 83.06, so the existing word + type features already capture it (`rerank8.py`).
+- Templated gists end in a quality clause with tiers: 19 clauses never keyed in 30+ occurrences each (thumb, hand covers, tilted, blurred, screen visible, eyes closed, ...), "smiles" / "landscape" / "portrait orientation" 0.38–0.46 (`suffix.py`). Plain albums show the same in free wording (laughing 0.81 within key beats, blurred/tilted/thumb ≈ 0) (`plain_words.py`).
+- Key count: plain stories k = round(n/10) in 97%; templated in 80%, and every miss is a shortfall. No countable cap explains it: distinct subjects 21/152, eligible templates 8/263 (`kcap.py`, `kelig.py`).
+- Unique-title albums (Bologna, Krakow): the key is the first shot of its scene 92% of the time (templated 15%), and photos with people are keyed at 0.16 vs 0.03 without.
+
+Measured flat or negative (all OOF, nested where a learned encoding is involved):
+
+| Change | Highlights | vs 83.17 |
+|---|---:|---:|
+| frozen bge-small LR score as a re-ranker feature | 83.04 | −0.13 (the score alone: 46.8) |
+| bge centrality | within-story AUC 0.47–0.55 | no signal |
+| title-template target encoding | 82.99 | −0.18 |
+| bagged HGB | 83.05 | −0.12 |
+| predicted-noise adjacency + subject repetition + OOF clause tiers | 83.06–83.10 | ≤ −0.07 |
+| two-stage stacking on story-relative scores | 83.20 | +0.03, noise |
+| quota-floor / top / min_goal variants | 83.02–83.21 | noise |
+| top-N rows then dedupe per subject (generator-style) | templated 52, or 26 with tier-only scores | large loss |
+| prefix-merged subject dedupe | templated 84.9 | large loss |
+
+Also checked, no signal or not worth building:
+- Location features (distance to story median, coordinate repeats, POI changes): within-story AUC 0.49–0.51.
+- Keys evenly spaced in time or rows: no.
+- Exact captions recurring across albums: 1.4% of rows.
+- Type model with POI_cat / AOI_cat / Labels tokens: folds 0–1 worse (95.21→94.97, 97.47→97.14), stopped.
+- Segmentation: the OOF loss is mostly merges/splits (story count wrong in 18/40 albums). Interleaved stories are rare (10 stories in 4 albums; a perfect contiguous segmenter would reach 97.9 vs 95.8).
+- Gap_from_prev equals the rounded published Δt in 40/40 albums. The earlier "two timelines" finding (lane_artifact) does not hold.
+
+Candidate 6 = `submission_type.zip` + `serving5.unique_keys` for unique-title albums:
+- Scenes are bursts with Δt < 30 s or the same title; first shot +2, Human/Humans subject +2, integer cues; quota from the count model.
+- Bologna 22.6→30.0 and Krakow 23.8→36.2 (rule chosen on these same 2 albums: in-sample).
+- Parity: non-unique rows identical to serving4 (0 changed), unique rows identical to the research rule (0 mismatches).
+- Isolated runner passes (10k rows 10.3 s under load, 299 MiB). In-sample official on the 40 train albums: highlights 87.47 vs 86.91 for `submission_type.zip`, type and segmentation unchanged.
+
+Later the same morning:
+- Templated key counts: the shortfall depends on size and type. There is none when round(n/10) ≤ 3, and it grows to −5.75 at 13. Dining Out, Running, Gym, Swimming and Yoga never fall short. Wedding, Hiking, Birthday and Amusement Park almost always do, and short stories end in a narrow band per type (hiking 3–5, dance 4–5, festival 5–6, wedding 6–8). That fits k = min(round(n/10), key-worthy moments present). No base-photo count reproduces k (`kbase.py`), and all-defect beats do not explain it (they go with less shortfall, `kdefect.py`).
+- Count headroom with the shipped ranking: true keys per predicted story gives 84.33 vs 83.17 (`oracle_k.py`). Ranking, not counting, is the bottleneck.
+- The shipped scene grouping `g` already matches the generator's beats (1 multi-key beat in 6,484). Prefix-merged base titles create 65 (`prefix_beats.py`).
+- Segmentation "splits" in templated albums are mostly real story photos marked Noise (Riga 38 rows). Fixing all of them is worth about +0.8 segmentation (`seg_diag.py`).
