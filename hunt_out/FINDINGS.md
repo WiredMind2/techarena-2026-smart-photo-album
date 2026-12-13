@@ -196,3 +196,40 @@ Facts about the generator, none convertible into accuracy so far:
 - Within-story position: the first beat is keyed more often (templated 0.53 vs 0.25–0.3). Landmark keys follow appearance order in 66% of pairs.
 - Templated museum stories: the person moment is always keyed, documents never.
 - Plain stories: the miss rate grows with k (k ≤ 4: about 9%; k 5–8: 20–34%).
+
+## 2026-12-13 (morning): third push, all flat (OOF highlights, reference 83.17)
+
+| Idea | Result |
+|---|---|
+| expected-F1 album-level selection (raw/calibrated p) | 83.14–83.21 |
+| Labels / POI_cat categorical features | 83.09 |
+| average of saved re-ranker variants | 82.95–83.23 |
+| moment-level kNN label transfer (bge, same type) | 82.91 |
+| kind features (generic flag, generic-title id, specific person) | 83.19 |
+| album-owner (selfie-profile) overlap | 83.10; corr with key among plain person rows 0.039 |
+| re-ranker capacity / model-class sweep (HGB small/large, LR) | 80.2–83.2 |
+| spread-aware selection (one key per equal row segment) | ≤ 83.15, worse with stronger spread |
+| simple structural rules (largest scenes etc.) | 6.8–62 locally |
+
+Structure checks:
+- No sequential dependence of key moments (P(K|prev K) = P(K|prev −)).
+- No chapter structure by largest gaps.
+- Scene-field changes don't matter.
+- Equal-row segments hold exactly one key in 25–33% of stories vs 16–19% for random cuts (spread is implied by one key per moment, not exploitable).
+
+Diagnostics:
+- **The features separate keys in-sample:** a high-capacity HGB fit on all candidates reaches 98 (plain) / 97.9 (templated). The 82–89 OOF is a generalization gap, not missing information inside the training albums.
+- The model is calibrated: key rate 0.01 → 0.98 across p bins. Errors sit in p 0.1–0.8.
+- Among same-title beats in one story (e.g. 6× "Group people"), the OOF re-ranker separates keyed beats at AUC 0.943, so within-kind choice is learned.
+- Remaining swaps: plain is dominated by person-vs-person in concert/wedding/dance/birthday stories; templated by Group-people vs Group-people in weddings and Setlist vs Programme in concerts.
+- Templated twin stories (same album and type, ≥ 50% shared titles): a shared moment keyed in one story is keyed in the other only 55% of the time.
+- Kind-level priority (generic title / PERSON / ATTR:tag): minority share 15% vs 39% null. Within a kind, the earlier moment wins 62%.
+
+Noise:
+- Noise photos are written by the templated generator in every album. In plain albums a variant-prefixed title is 97% noise, a capitalised sentence in `detail` 90%, a gist not starting with a tag 87%.
+- A style classifier (nested OOF, text noise model refit per fold) cuts plain noise errors 113 → 50 and templated 320 → 262; unique albums get worse.
+- Applied as a post-segmentation correction it is worth only seg +0.16, cat +0.14, about **+0.09 total** (`noise_post.py`). Not integrated.
+
+Search:
+- No public generator, repo or solution found for the challenge.
+- The earlier label-transfer probe never fired: the test is textually disjoint at story level.
