@@ -2,7 +2,17 @@
 
 ## Recommended if an extra attempt is granted · December 13
 
-Use **`submissions/submission_gestures.zip`**. Its SHA-256 starts with `421dbeb64199daad`. The best reported server result remains 93.8 for submission 58577. The team requested more attempts. No attempt was used to produce this candidate.
+Use **`submissions/submission_focus.zip`**, SHA-256 prefix `5204749409007709`. Focus scored **98.8480 and 98.8332** in whole-album validation. The two distinct-title albums averaged **84.0601** and the other 38 averaged **99.6185**. The best reported server result remains **93.8** for Adaptive. No submission was made.
+
+Continuity fits overlapping caption terms together and checks whether a title change starts a new scene. Focus learns subject limits on training albums and compensates for a head angle being counted as a camera defect in more than one caption field. Both changes leave story assignments and types intact. Against Gestures, Focus improved 14 albums on one split and 16 on the other, with no declines. Against Continuity it lost two albums per split.
+
+The two historical server scores are compatible with results below and above 96.3. Reweighting local albums to reproduce both reported scores exactly, with at most 10% weight on any one album, gives **96.21 to 97.99**. These are extrema under a particular assumption. New caption styles or lower accuracy within a style can fall outside that range. Only two distinct-title albums informed repeated experiments.
+
+Rebuild with `.venv/Scripts/python.exe -u hunt_out/build27.py`. Add `--cv sorted` or `--cv rotated` for whole-album scores. Check the extracted ZIP with `hunt_out/validate18.py --focus --inputs`. See [US-032](work/items/US-032.md) for the comparison, exhaustive searches and limitations. Preserve all earlier archives.
+
+## Earlier Gestures candidate · December 13
+
+The previous archive is **`submissions/submission_gestures.zip`**. Its SHA-256 starts with `421dbeb64199daad`. No attempt was used to produce this candidate.
 
 Gestures scored **98.6508 and 98.6442** on the two whole-album splits. It improved both difficult albums from an average of 82.31 to **83.78**. The other 38 albums kept identical predictions. Intervals corrects interruptions in a story using elapsed time and nearby venues. Gestures then changes which frame represents a selected burst. In each split it gained six true highlights and lost one.
 

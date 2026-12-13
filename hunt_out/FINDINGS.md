@@ -1,5 +1,15 @@
 # Smart Photo Album model review · 2026-12-12
 
+## December 13 · Focus candidate, unsubmitted
+
+Use `submissions/submission_focus.zip` if an attempt is granted. Whole-album scores were **98.8480 and 98.8332**. The average of 98.8406 improves on Gestures by 0.1931. Averaging each album's two results gives 17 wins, 23 ties and no losses. The two albums with mostly distinct titles reached **84.0601**. The server best remains 93.8 for Adaptive.
+
+Continuity learns overlapping caption terms jointly and uses subject and location continuity to decide when a new title starts a scene. Focus learns subject limits over whole training albums and corrects repeated penalties for descriptions of a person's head angle. Focus lost two albums per standard run against Continuity. It improved the mean on both runs and on all three additional groupings.
+
+A separate conditional logit model for burst selection and frame ranking reduced distinct-title highlight Dice from 61.06 to 49.88. On the frozen Focus scores, varying the spacing and gesture weights jointly gave no improvement across 52,615 regions and ties. Varying a shared cutoff and gesture weight instead produced a best gain worth about 0.0022 overall. That gain failed to repeat on the same album across splits. A perfect choice of frame in every currently selected burst could still reach 71.37 highlight Dice. Selecting different bursts could recover substantially more.
+
+Past server results alone cannot establish 96.3. Two weighted mixtures of these album profiles reproduce both 92.4 and 93.8 while scoring Focus at 96.21 and 97.99. See [US-032](../docs/work/items/US-032.md) for the assumptions, measurements, archive digest and commands.
+
 ## December 13 · Gestures candidate, unsubmitted
 
 **`submissions/submission_gestures.zip`** averaged 98.6475 on the two whole-album splits. The two distinct-title albums improved from 82.3107 with Spacing to 83.0359 with Intervals and 83.7783 with Gestures. Predictions on the other 38 albums stayed identical. Grouping by size gave 98.4790, by quarter 98.5669, and on 14 mixed pairs 98.1835.

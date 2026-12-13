@@ -16,6 +16,8 @@ import build22
 import build23
 import build24
 import build25
+import build26
+import build27
 import compare13
 import cv7
 import numpy as np
@@ -27,6 +29,10 @@ from validate16 import OUT, evaluation_albums
 
 
 def reference(name):
+    if name == "focus":
+        return 26, "continuity"
+    if name == "continuity":
+        return 25, "gestures"
     if name == "gestures":
         return 24, "intervals"
     if name == "intervals":
@@ -135,7 +141,7 @@ def compare(tag, version, name):
         pd.testing.assert_frame_equal(a[ordinary], b[ordinary])
         assert b.key_photo[b.story_id == "Noise"].eq("-").all()
         print("unchanged ordinary rows", int(ordinary.sum()))
-    if version == 22:
+    if version in (22, 26):
         distinct = family == "distinct"
         pd.testing.assert_frame_equal(a[distinct], b[distinct])
         print("unchanged distinct rows", int(distinct.sum()))
@@ -239,6 +245,8 @@ def blocked(by, version, name, builder):
             22: "validate18.py --framing",
             23: "validate18.py --spacing",
             24: "validate18.py --intervals",
+            25: "validate18.py --gestures",
+            26: "validate18.py --continuity",
         }[ref]
         print("For paired gains, run", command, "--by", by)
 
@@ -254,6 +262,8 @@ if __name__ == "__main__":
     variants.add_argument("--spacing", action="store_true")
     variants.add_argument("--intervals", action="store_true")
     variants.add_argument("--gestures", action="store_true")
+    variants.add_argument("--continuity", action="store_true")
+    variants.add_argument("--focus", action="store_true")
     ap.add_argument("--inputs", action="store_true")
     args = ap.parse_args()
     version, name, builder = (
@@ -271,6 +281,10 @@ if __name__ == "__main__":
         version, name, builder = 24, "intervals", build24
     if args.gestures:
         version, name, builder = 25, "gestures", build25
+    if args.continuity:
+        version, name, builder = 26, "continuity", build26
+    if args.focus:
+        version, name, builder = 27, "focus", build27
     with threadpool_limits(limits=1):
         if args.inputs:
             compare13.archive(builder)

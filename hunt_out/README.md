@@ -1,6 +1,13 @@
 # hunt_out: the scene-structured highlight selector
 
-**Gestures is the recommended unsubmitted candidate.** Build `submissions/submission_gestures.zip` with `.venv/Scripts/python.exe -u hunt_out/build25.py`. Add `--cv sorted` or `--cv rotated` for whole-album scores of **98.6508 and 98.6442**. See [US-031](../docs/work/items/US-031.md) for the two difficult albums and the risk of reusing them. The best reported server score is 93.8.
+**Focus is the recommended unsubmitted candidate.** Build `submissions/submission_focus.zip` with `.venv/Scripts/python.exe -u hunt_out/build27.py`. Add `--cv sorted` or `--cv rotated` for whole-album scores of **98.8480 and 98.8332**. See [US-032](../docs/work/items/US-032.md) for commands, assumptions and the risk of reusing the two difficult albums. The best reported server score is 93.8.
+
+- `continuity26.py` and `build26.py` resolve changes in title and fit related caption cues with the deployed selector. `focus27.py` and `build27.py` add the subject-limit fit and the pose correction.
+- `validate18.py --focus` compares with Continuity. Use `--continuity` for the previous step, `--inputs` for archive checks, or `--by size`, `--by quarter` or `--by paired` for additional fits.
+- `limits26.py --focus` checks every decision region of two distinct-title weights. `activities25.py --focus` holds out activity categories. `audit27.py --cv sorted` and `--cv rotated` refit for the subject-limit and perturbation checks. Run `audit27.py` without flags to summarize. `transfer27.py` calculates ranges compatible with the historical scores.
+- `conditional27.py` fits separate conditional logit models for ordering bursts and choosing frames. It compares them on the same held-out story proposals and photo budgets.
+
+**Gestures** scored 98.6508 and 98.6442. Build `submissions/submission_gestures.zip` with `.venv/Scripts/python.exe -u hunt_out/build25.py`. See [US-031](../docs/work/items/US-031.md).
 
 - `intervals24.py` corrects short interruptions and isolated fragments. `build24.py` preserves the original proposals for highlight ranking. `gestures25.py` picks a representative within each selected burst. `build25.py` includes both changes.
 - `validate18.py --gestures` compares Gestures with Intervals. Use `--intervals` to compare with Spacing. Add `--inputs` for the archive checks or `--by size`, `--by quarter` or `--by paired` for new fits.
