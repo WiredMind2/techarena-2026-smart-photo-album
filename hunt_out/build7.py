@@ -97,9 +97,9 @@ def base_entries():
     return entries
 
 
-def build(model, output=ZIP):
+def build(model, output=ZIP, *, script=None, label="context"):
     entries = base_entries()
-    entries["solution_pipeline.py"] = source().encode("utf8")
+    entries["solution_pipeline.py"] = (source() if script is None else script).encode("utf8")
     entries["pipeline_data/" + ARTIFACT] = pickle.dumps(model, protocol=5)
     # A failed verification never replaces a previously verified archive.
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -152,7 +152,7 @@ def build(model, output=ZIP):
                 '("story_type", "segmentation", "highlights", "total")',
             ),
             str(ROOT / "kit_dl/local_score.py"),
-            "context",
+            label,
         )
         path.replace(output)
     print(

@@ -1,5 +1,15 @@
 # Smart Photo Album model review · 2026-12-12
 
+## December 13 · Coverage candidate, unsubmitted
+
+The verified ZIP scored **95.79 and 95.70** in the same two five-fold checks as 58550. The corresponding changes were +0.28 and +0.37. [US-022](../docs/work/items/US-022.md) gives measurements and reproduction steps. No trial on the hidden data has been made.
+
+The selector combines the original decision with two models that compare subject categories and a conditional model trained on earlier picks. At prediction time it follows up to 24 plausible selection histories per story, stopping a history when it reaches the quota. This limits the effect of an incorrect fourth choice on the fifth and later choices. The score threshold is still 0.42. A floor of one highlight per 20 photos, rounded up and capped at 15, was worth about 0.02 points by itself on the first split.
+
+The grouping pass distinguishes title changes within a burst from genuinely independent titles. It checks for recurring suffixes outside the noise predictions, recovers missing locations from consistent base groups, and only discards lowercase subjects if they are rare. A two-photo insert is often unrelated in a long mountain or gallery story. The same rule removed legitimate short sets in gym stories.
+
+The alternate semantic burst classifier and the model that factored burst probability from conditional frame choice both fell short of the simple logistic selector. Search over single hard caps on subject counts left hundreds of unexplained selections. The two most difficult albums continue to have few independently labeled counterparts. A local score above 95 on this corpus does not establish a 95 on the server.
+
 ## December 13 · Context model, submission 58550
 
 The server awarded **92.4**, up 3.1 points from submission 58545. The first five-fold local run scored 95.51 and the alternate split scored 95.33. The isolated ZIP scored 96.74 in sample. [US-021](../docs/work/items/US-021.md) records the commands, ZIP digest and timings.

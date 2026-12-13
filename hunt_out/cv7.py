@@ -26,13 +26,13 @@ sys.path.insert(0, str(ROOT / "kit_dl"))
 from local_score import INPUT_COLUMNS, score_album
 
 
-def implementation():
+def implementation(source=build7.source):
     module = ModuleType("candidate")
     module.__file__ = str(
         ROOT / "eval_out" / "no_deployed_pickles" / "solution_pipeline.py"
     )
     # Compile only the local packaging function's source, never album contents.
-    exec(compile(build7.source(), module.__file__, "exec"), vars(module))  # noqa: S102
+    exec(compile(source(), module.__file__, "exec"), vars(module))  # noqa: S102
 
     class FoldPipeline(module.SolutionPipeline):
         @staticmethod
@@ -48,9 +48,9 @@ def implementation():
     return FoldPipeline
 
 
-def fit(pipe, train):
+def fit(pipe, train, fit_choice=train7.fit):
     p = pipe.__new__(pipe)
-    p.choice_model = p.context_model = train7.fit(train)
+    p.choice_model = p.context_model = fit_choice(train)
     p.choice_active = False
     texts = []
     labels = []
@@ -84,9 +84,9 @@ def fit(pipe, train):
     return p
 
 
-def run(rotated=False):
+def run(rotated=False, *, source=build7.source, fit_choice=train7.fit, version="7"):
     begin = time.monotonic()
-    pipeline = implementation()
+    pipeline = implementation(source)
     albums = train7.albums()
     groups = np.arange(len(albums))
     if rotated:
@@ -104,7 +104,7 @@ def run(rotated=False):
     predictions = []
     for f, test in enumerate(np.array_split(groups, 5)):
         train = [a for i, a in enumerate(albums) if i not in test]
-        p = fit(pipeline, train)
+        p = fit(pipeline, train, fit_choice)
         for i in test:
             a = albums[i]
             pred = p.process_album(a[INPUT_COLUMNS].copy())
@@ -129,11 +129,11 @@ def run(rotated=False):
     out.mkdir(parents=True, exist_ok=True)
     tag = "rotated" if rotated else "sorted"
     pd.concat(predictions).sort_values("album_index", kind="stable").to_csv(
-        out / f"pred7_{tag}.csv", index=False
+        out / f"pred{version}_{tag}.csv", index=False
     )
     stats = pd.DataFrame(results)
     assert stats.album.nunique() == len(stats) == 40
-    stats.to_csv(out / f"scores7_{tag}.csv", index=False)
+    stats.to_csv(out / f"scores{version}_{tag}.csv", index=False)
     print(tag, "40 albums", (100 * stats.iloc[:, 2:].mean()).round(4).to_dict())
 
 

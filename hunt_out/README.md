@@ -1,11 +1,15 @@
 # hunt_out: the scene-structured highlight selector
 
+The unsubmitted **coverage** candidate reached 95.79 and 95.70 on the two local splits. Build it with `.venv/Scripts/python.exe -u hunt_out/build8.py`. [US-022](../docs/work/items/US-022.md) records the gains, regressions and stress simulations. Its archive is `submissions/submission_coverage.zip`.
+
 The current server best is **92.4** from submission 58550. Build it with `.venv/Scripts/python.exe -u hunt_out/build7.py`. The verified ZIP is written to `submissions/submission_context.zip`. The archived server results stay separate. Run `hunt_out/cv7.py` with the same interpreter for album-held-out scoring or add `--rotated` for the alternate folds. See [US-021](../docs/work/items/US-021.md) for the measured results.
 
 The code behind server scores 84.7, 88.7 and 89.3. The status and next steps live in `docs/HANDOFF.md`; every measurement, including the negative ones, is in `FINDINGS.md`. Artifacts (models, OOF predictions, ZIPs, logs) live in the gitignored `eval_out/choice/`.
 
 | File | Role |
 |---|---|
+| `serving8.py`, `train8.py` | Style and venue handling, subject coverage and probability of a highlight given earlier choices |
+| `build8.py`, `cv8.py`, `stress8.py` | Build, validate the embedded source and vary one input field at a time |
 | `serving7.py` | Venue and time grouping, type evidence, scene comparisons and burst scoring |
 | `train7.py` | Fits the venue map, integer ranking weights, tail classifier and rare-style logistic model |
 | `build7.py`, `cv7.py` | Embed the same source in the release and the two validation runs |

@@ -1,5 +1,9 @@
 # Handoff: TechArena 2026 Smart Photo Album
 
+## Unsubmitted coverage candidate · December 13
+
+`submissions/submission_coverage.zip` passed the isolated runner and scored 95.79 and 95.70 in album-held-out tests. See [US-022](work/items/US-022.md) for its hash and results. All five folds improved on each split. The gain of 0.28–0.37 is smaller than the remaining server gap of 2.6. The user still has the last submission. Keep the 92.4 archive intact.
+
 ## Latest result · December 13
 
 **92.4 on the server** for submission 58550. The team uploaded `submissions/submission_context.zip`. Preserve the identical archive `submissions/best_submission_20261213_sub58550_92.4.zip`. There is one daily attempt left according to the latest user report. The server allowed the next upload after 07:06:45 CET. The target remains 95 and the deadline is 23:55 CET. The user handles uploads.
