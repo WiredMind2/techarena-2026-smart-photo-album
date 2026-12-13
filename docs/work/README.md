@@ -24,8 +24,9 @@ No `docs/agile/` existed; no archive. IDs scanned before minting: pack created e
 | [US-018](items/US-018.md) | Highlights picked by scene, not by photo (server 76.2 → 84.7 → 88.7) | 8 | Done |
 | [US-019](items/US-019.md) | Rare story types stop being called "Dining Out" (balanced type model) | 3 | Done |
 | [US-020](items/US-020.md) | Highlights for albums whose titles rarely repeat | 2 | Done |
+| [US-021](items/US-021.md) | Story reconstruction and highlight ranking in context (server 92.4) | 8 | Done |
 
-US-017 is the generator-artifact hunt recorded in `docs/notes/submission-log.md` (no item file). **2026-12-12/13 update:** the scene selector (US-018) took the server from 76.2 to 88.7; US-019 + US-020 shipped together as `eval_out/choice/submission_unique.zip`: server **89.3** (sub 58545), the current best. Details and every negative result: `hunt_out/FINDINGS.md`.
+US-017 is the generator-artifact hunt recorded in `docs/notes/submission-log.md` (no item file). The scene selector took the server from 76.2 to 88.7. US-019 and US-020 reached 89.3 together in submission 58545. **US-021 is the current best at 92.4 in submission 58550.** See `hunt_out/FINDINGS.md` for the measurements.
 
 US-001…US-016 all closed through 2026-12-12. Server best **76.2** (Submission 58287/58405; decomposition: cat ≈ 93.8, seg ≈ 96.5, highlights = 47.75). Server progression: 68.0 → 68.8 → 70.0 → 75.9 → 76.0 → 76.2. **Transfer pattern: structural ≈ 0.85 slope; four late candidates (refits, a selection rule, the transformer column) delivered +0.1/+0.2/−0.1/−0.3 — the kit-album CV is a no-go filter only.** The corpus experiment (US-016) is the capstone negative result: a 10× exact-format dataset REJECTED by the fair held-out re-gate (−18.97). **The final artifact is `best_submission_20261211.zip` (99190a92 = sha1; 76.2 verified 5× on the form: 58287/58308/58316/58405 + P15). P16 (restore after the p8 probe) fires at 06:27 CET Dec 12.** All levers measured and closed in `docs/notes/submission-log.md`.
 

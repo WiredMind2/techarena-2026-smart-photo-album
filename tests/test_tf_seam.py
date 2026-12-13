@@ -12,7 +12,20 @@ from src.synth_data import make_album
 
 @pytest.fixture(scope="module")
 def pipe():
-    return sp.SolutionPipeline()
+    # The server candidate opts out of this optional column. These tests
+    # exercise the ONNX path and its failure modes explicitly.
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setitem(sp.DEFAULTS, "tf_column", True)
+        yield sp.SolutionPipeline()
+
+
+def test_release_default_uses_31_column_fallback():
+    assert sp.DEFAULTS["tf_column"] is False
+    album = make_album(n_stories=6, seed=3, photos_per_story=(6, 10)).drop(
+        columns=["story_id", "story_type", "key_photo"])
+    release = sp.SolutionPipeline()
+    release.process_album(album)
+    assert release.stage2_path == "fallback31"
 
 
 def test_tf_primary_engages(pipe):

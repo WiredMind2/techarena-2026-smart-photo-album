@@ -1,5 +1,13 @@
 # Handoff: TechArena 2026 Smart Photo Album
 
+## Latest result · December 13
+
+**92.4 on the server** for submission 58550. The team uploaded `submissions/submission_context.zip`. Preserve the identical archive `submissions/best_submission_20261213_sub58550_92.4.zip`. There is one daily attempt left according to the latest user report. The server allowed the next upload after 07:06:45 CET. The target remains 95 and the deadline is 23:55 CET. The user handles uploads.
+
+Start with [the experiment record](work/items/US-021.md) and [the model notes](../hunt_out/FINDINGS.md). The new entry points are `hunt_out/build7.py` and `hunt_out/cv7.py`. Local five-fold totals were 95.51 and 95.33, both materially optimistic. Replacing the alphabetic folds with a second permutation tests sensitivity to the split. Both runs reuse the same albums.
+
+## Historical handoff before submission 58550
+
 Written 2026-12-13 ~05:10 CET for the next agent. The deadline is **2026-12-13 23:55 CET**. The goal set by the user is a server score of **at least 95**.
 
 ## 1. Where things stand

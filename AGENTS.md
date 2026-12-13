@@ -8,11 +8,11 @@ Maintained in `docs/work/` (index: `docs/work/README.md`). Edit `docs/work/items
 
 ## Current state (2026-12-13) — read `docs/HANDOFF.md` first
 
-Server best **89.3** (sub 58545): `submissions/best_submission_20261213_sub58545_89.3.zip`, built by `hunt_out/build6.py` (scene-structured highlight selector + balanced type model). Deadline 23:55 CET Dec 13; the best submission counts. Selector code map: `hunt_out/README.md`; every measurement and negative result: `hunt_out/FINDINGS.md`. The repo is public: commit locally, never push without the user's explicit OK.
+Server best **92.4** (sub 58550) in `submissions/best_submission_20261213_sub58550_92.4.zip`, built by `hunt_out/build7.py`. One attempt remains per the latest user report. The deadline is 23:55 CET Dec 13 and the best submission counts. See `hunt_out/README.md` for the code map and `hunt_out/FINDINGS.md` for measurements. The repo is public. Commit locally, never push without the user's explicit OK.
 
 ## Key commands
 
-- Rebuild + verify the current best ZIP (parity, isolated runner, 40-album official scoring): `.venv/Scripts/python.exe -u hunt_out/build6.py`
+- Rebuild and verify the current best ZIP with `.venv/Scripts/python.exe -u hunt_out/build7.py`. For held-out estimates use `.venv/Scripts/python.exe -u hunt_out/cv7.py`, optionally with `--rotated`.
 - Highlight research frame (album-mean Dice by family on predicted stories): `hunt_out/research/div.py` → `fit.py` → `explore.py`, `quality()`; honest nested CV: `hunt_out/research/nested_cv.py` (82.12)
 - Tests: `.venv/Scripts/python.exe -m pytest tests -q`
 - Build+verify submission: `.venv/Scripts/python.exe build_submission.py`

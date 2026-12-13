@@ -1,5 +1,25 @@
 # Smart Photo Album model review · 2026-12-12
 
+## December 13 · Context model, submission 58550
+
+The server awarded **92.4**, up 3.1 points from submission 58545. The first five-fold local run scored 95.51 and the alternate split scored 95.33. The isolated ZIP scored 96.74 in sample. [US-021](../docs/work/items/US-021.md) records the commands, ZIP digest and timings.
+
+The model uses recurring caption endings to detect template variants. In templated albums it groups by scene location and elapsed time, then uses the training-fold map from location to story type. In other albums it combines the original noise model with time and venue evidence. A balanced classifier supplies type probabilities, with adjustments for the size and subject of the event.
+
+Ranking has two objectives. First fit integer caption weights against within-scene and between-scene comparisons. Then refine those weights against the top three picks after removing duplicate titles. The boosted classifier decides whether to add more scenes, comparing subjects and timing with the leading scenes. A separate regularized logistic model handles albums with mostly distinct titles. The original 31-column path remains available for missing caption structure.
+
+| Album style | Albums | Type | Segmentation | Highlights | Total |
+|---|---:|---:|---:|---:|---:|
+| Templated | 22 | 99.63 | 99.23 | 94.95 | 97.64 |
+| Repeated titles | 16 | 99.51 | 99.62 | 88.17 | 95.01 |
+| Mostly distinct titles | 2 | 96.29 | 95.75 | 46.20 | 76.09 |
+
+These are the alphabetic folds, with predicted boundaries and types. A reconstruction of 58545 with nested ranking weights and the burst rule scored 90.60 locally. All 40 albums improved in this comparison. The observed server gain was smaller than the 4.91 local gain. Vocabulary, decision thresholds and type rules were explored on this corpus. Neither rerunning with another permutation nor scoring the packaged model on its training albums establishes transfer.
+
+The listwise MiniLM experiment reached 68.75 highlight Dice alone and 83.00 as a feature against an earlier 83.17 control. Feeding earlier highlight decisions back into a sequential model also hurt. In follow-ups, adding entity counts, lexical overlap and story features to the context selector moved highlight Dice by less than half a point on the true-story research frame. The two distinct-title albums provide very little independent evidence for tuning a larger model.
+
+## Earlier research log
+
 **Test the scene ranker next.** Keep the verified 76.2 archive as the fallback. The new ZIP has only been evaluated locally. No upload or platform interaction took place.
 
 ## What changed

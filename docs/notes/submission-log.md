@@ -244,7 +244,8 @@ One real mechanism documented: the published timestamps are a RE-GRIDDED timelin
 |---|---|---:|---|
 | 58532 | `eval_out/choice/submission_choice.zip` (conditional-logit scene selector) | **84.7** | OOF highlights 71.80 vs 47.34 rebuilt baseline |
 | 58542 | `eval_out/choice/submission_rerank.zip` (integer selector + type-aware re-ranker) | **88.7** | OOF highlights 83.17; +4.0 server vs +4.5 expected |
+| 58545 | `submissions/best_submission_20261213_sub58545_89.3.zip` | **89.3** | Balanced type model and the burst rule for mostly distinct titles |
+| 58550 | `submissions/best_submission_20261213_sub58550_92.4.zip` | **92.4** | Context grouping, type evidence, integer ranking and comparison to earlier scenes. Held-out totals 95.51 and 95.33. See [US-021](../work/items/US-021.md). |
 | pending | `eval_out/choice/submission_type.zip` (+ balanced type model, flattened type text) | — | OOF type accuracy 93.96 → 95.95, expected about +0.6 |
-| pending | `eval_out/choice/submission_unique.zip` (+ unique-title album rule) | — | Bologna/Krakow highlights about 21 → 33 (in-sample), expected about +0.2 |
 
-The structure behind the highlights gain and the list of measured-flat ideas are in `hunt_out/FINDINGS.md`. The 95 target needs highlights about 93 on the server (now about 79); no measured lever reaches it.
+The current best is 2.6 points short of 95. With other components unchanged this would require a 6.5-point gain in server highlights. The server supplied only the total for 58550.

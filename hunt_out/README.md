@@ -1,9 +1,14 @@
 # hunt_out: the scene-structured highlight selector
 
+The current server best is **92.4** from submission 58550. Build it with `.venv/Scripts/python.exe -u hunt_out/build7.py`. The verified ZIP is written to `submissions/submission_context.zip`. The archived server results stay separate. Run `hunt_out/cv7.py` with the same interpreter for album-held-out scoring or add `--rotated` for the alternate folds. See [US-021](../docs/work/items/US-021.md) for the measured results.
+
 The code behind server scores 84.7, 88.7 and 89.3. The status and next steps live in `docs/HANDOFF.md`; every measurement, including the negative ones, is in `FINDINGS.md`. Artifacts (models, OOF predictions, ZIPs, logs) live in the gitignored `eval_out/choice/`.
 
 | File | Role |
 |---|---|
+| `serving7.py` | Venue and time grouping, type evidence, scene comparisons and burst scoring |
+| `train7.py` | Fits the venue map, integer ranking weights, tail classifier and rare-style logistic model |
+| `build7.py`, `cv7.py` | Embed the same source in the release and the two validation runs |
 | `serving.py` | v1 conditional-logit scene selector (84.7) |
 | `serving2.py` | v2 integer caption weights + later-shot bonus |
 | `serving3.py` | v3 + learned long-tail layer for big stories |
@@ -17,4 +22,4 @@ The code behind server scores 84.7, 88.7 and 89.3. The status and next steps liv
 | `check_choice.py`, `baseline.py`, `review.py`, `ablation.py` | v1 evaluation helpers and the per-fold reference predictions (`eval_out/review_ref_*.csv`) |
 | `research/` | exploration scripts; the research frame is `research/div.py` → `fit.py` → `explore.py` (`quality()` = album-mean highlight Dice by family) |
 
-Run everything from the repo root, for example `.venv/Scripts/python.exe -u hunt_out/build6.py`. Every build checks that the embedded serving code flags exactly the rows the research/training code flags (0 mismatches) before writing a ZIP.
+Run from the repo root. The older builders compare their research and production implementations. The new validation harness executes the source emitted by the builder and raises on any attempt to load an already trained artifact.

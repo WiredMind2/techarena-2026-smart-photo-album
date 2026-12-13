@@ -132,8 +132,10 @@ def _vocab_tokenizer() -> sp.PyWordPieceTokenizer:
 
 
 @pytest.fixture(scope="module")
-def pipe() -> sp.SolutionPipeline:
-    return sp.SolutionPipeline()
+def pipe():
+    with pytest.MonkeyPatch.context() as patch:
+        patch.setitem(sp.DEFAULTS, "tf_column", True)
+        yield sp.SolutionPipeline()
 
 
 # ------------------------------------------------------------- 0. baseline --
@@ -418,6 +420,7 @@ for i in range(n):
     })
 df = pd.DataFrame(rows)[INPUT_COLUMNS]
 
+sp.DEFAULTS["tf_column"] = True
 pipe = sp.SolutionPipeline()
 t0 = time.perf_counter()
 out = pipe.process_album(df)
