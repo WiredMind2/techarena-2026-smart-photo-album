@@ -25,3 +25,10 @@ dist/
 data/corpus/
 pipeline_data_corpus/
 best_submission_*.zip
+
+# Probe artifacts (contain competition data) and research corpus
+probe_p*/
+huawei-album-research/
+
+# Untracked probe builds moved under probes/ (2026-12-13)
+probes/probe_c*/

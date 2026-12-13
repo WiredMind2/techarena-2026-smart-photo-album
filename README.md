@@ -2,7 +2,7 @@
 
 Huawei Tech Arena 2026 Poland (submission deadline **2026-12-13**). A metadata-only pipeline: given a photo album DataFrame (AOI/POI fields, timestamp, structured-JSON captions), it adds `story_id` ("s0", … or "Noise"), `story_type` (19 categories or "-"), and `key_photo` ("Y"/"-").
 
-**Server best: 76.2/100** (Submission 58287, Dec 10) — that artifact is the 31-column pipeline. The cross-fitted transformer column (US-015) is integrated, gate-passed locally at **+2.62 ± 0.21**, and server-pending as P14.
+**Server best: 89.3/100** (Submission 58545, Dec 13): the pipeline plus a scene-structured highlight selector (`hunt_out/`) and a class-balanced story-type model. Progression since the 76.2 per-photo ranker: 84.7 (scene selector) → 88.7 (type-aware re-ranker) → 89.3. Status, rebuild steps and open ideas: [`docs/HANDOFF.md`](docs/HANDOFF.md). The history below covers the work up to 76.2.
 
 **What's new here** (the short list for a five-minute read):
 

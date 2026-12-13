@@ -6,8 +6,14 @@ Sprint to server deadline **2026-12-13**. Eval env: Python 3.12, numpy 2.5.4, pa
 
 Maintained in `docs/work/` (index: `docs/work/README.md`). Edit `docs/work/items/` directly; scan `docs/work/README.md` before minting an id; statuses `Ready | In progress | Done`; a story is Done only when its ACs are checked with evidence (see `docs/work/definition-of-done.md`). There is no `docs/agile/` pack; never delete `docs/work/`.
 
+## Current state (2026-12-13) — read `docs/HANDOFF.md` first
+
+Server best **89.3** (sub 58545): `submissions/best_submission_20261213_sub58545_89.3.zip`, built by `hunt_out/build6.py` (scene-structured highlight selector + balanced type model). Deadline 23:55 CET Dec 13; the best submission counts. Selector code map: `hunt_out/README.md`; every measurement and negative result: `hunt_out/FINDINGS.md`. The repo is public: commit locally, never push without the user's explicit OK.
+
 ## Key commands
 
+- Rebuild + verify the current best ZIP (parity, isolated runner, 40-album official scoring): `.venv/Scripts/python.exe -u hunt_out/build6.py`
+- Highlight research frame (album-mean Dice by family on predicted stories): `hunt_out/research/div.py` → `fit.py` → `explore.py`, `quality()`; honest nested CV: `hunt_out/research/nested_cv.py` (82.12)
 - Tests: `.venv/Scripts/python.exe -m pytest tests -q`
 - Build+verify submission: `.venv/Scripts/python.exe build_submission.py`
 - Local eval on synthetic data: `src/local_scorer.py` via `src/cv.py`

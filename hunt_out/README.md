@@ -1,0 +1,20 @@
+# hunt_out: the scene-structured highlight selector
+
+The code behind server scores 84.7, 88.7 and 89.3. The status and next steps live in `docs/HANDOFF.md`; every measurement, including the negative ones, is in `FINDINGS.md`. Artifacts (models, OOF predictions, ZIPs, logs) live in the gitignored `eval_out/choice/`.
+
+| File | Role |
+|---|---|
+| `serving.py` | v1 conditional-logit scene selector (84.7) |
+| `serving2.py` | v2 integer caption weights + later-shot bonus |
+| `serving3.py` | v3 + learned long-tail layer for big stories |
+| `serving4.py` | v4 type-aware HGB re-ranker over scene candidates (88.7) |
+| `serving5.py` | **v5 = v4 + `unique_keys` for unique-title albums (89.3, shipped)** |
+| `build.py` … `build4.py` | build + parity + isolated-runner checks for v1–v4 |
+| `build5.py` | v4 + class-balanced type model + `serve_flattened_type_text=True` |
+| `build6.py` | **builds the 89.3 ZIP** (v5 + build5's type changes) |
+| `train_choice.py` | v1 training; also produces `model_all.pkl` (variant suffixes) |
+| `train_layer.py`, `train_rerank.py` | training + OOF + serving parity for v3 and v4/v5 |
+| `check_choice.py`, `baseline.py`, `review.py`, `ablation.py` | v1 evaluation helpers and the per-fold reference predictions (`eval_out/review_ref_*.csv`) |
+| `research/` | exploration scripts; the research frame is `research/div.py` → `fit.py` → `explore.py` (`quality()` = album-mean highlight Dice by family) |
+
+Run everything from the repo root, for example `.venv/Scripts/python.exe -u hunt_out/build6.py`. Every build checks that the embedded serving code flags exactly the rows the research/training code flags (0 mismatches) before writing a ZIP.

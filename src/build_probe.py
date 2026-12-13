@@ -24,7 +24,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "src"))
 
 SOURCE = ROOT / "solution_pipeline.py"
-PROBE_DIR = ROOT / "probe_p1"
+PROBE_DIR = ROOT / "probes" / "probe_p1"
 ANCHOR = '        out["key_photo"] = result["key_photo"].to_numpy()\n        return out'
 PATCH = '        out["key_photo"] = result["key_photo"].to_numpy()\n        out["key_photo"] = "-"  # P1 probe: isolate the highlights term\n        return out'
 ANCHOR_P2 = '        out["story_type"] = result["story_type"].to_numpy()\n        out["key_photo"] = result["key_photo"].to_numpy()'
@@ -34,7 +34,7 @@ PATCH_P2 = '        out["story_type"] = result["story_type"].to_numpy()\n       
 def main() -> int:
     which = sys.argv[1] if len(sys.argv) > 1 else "p1"
     anchor, patch = (ANCHOR, PATCH) if which == "p1" else (ANCHOR_P2, PATCH_P2)
-    out_dir = PROBE_DIR if which == "p1" else ROOT / "probe_p2"
+    out_dir = PROBE_DIR if which == "p1" else ROOT / "probes" / "probe_p2"
     zip_name = f"submission_{which}.zip"
     src = SOURCE.read_text(encoding="utf-8")
     if src.count(anchor) != 1:
