@@ -4,7 +4,7 @@ Huawei Tech Arena 2026 Poland (submission deadline **2026-12-13**). A metadata-o
 
 **Best reported score 93.8/100** for submission 58577 on December 13. The adaptive model gained 1.4 points over submission 58550. See [the server result and validation](docs/work/items/US-026.md) and [handoff](docs/HANDOFF.md).
 
-**Balance is the unsubmitted candidate.** Build `submissions/submission_balance.zip` with `.venv/Scripts/python.exe -u hunt_out/build17.py`. Tracking how many highlights cover each subject and adjusting caption cues raised the two local scores to **96.98 and 97.05**. The mean gain of 0.37 is smaller than the 2.5 points needed to reach 96.3 on the server. See [the comparison and archive checks](docs/work/items/US-027.md).
+**Occasions is the recommended unsubmitted candidate.** Build `submissions/submission_occasions.zip` with `.venv/Scripts/python.exe -u hunt_out/build21.py`. Its local mean is **98.294** across two five-fold runs on the same 40 albums. The two hardest albums averaged 82.10. See [the comparison, archive checks and transfer risks](docs/work/items/US-029.md).
 
 Build `submissions/submission_adaptive.zip` with `.venv/Scripts/python.exe -u hunt_out/build15.py`. The two standard album-held-out checks scored **96.61 and 96.67**, averaging 2.84 points above the server result. All 40 development albums informed model design. The history below covers the earlier pipeline through 76.2.
 

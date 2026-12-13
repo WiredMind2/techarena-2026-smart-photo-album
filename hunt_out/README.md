@@ -1,6 +1,11 @@
 # hunt_out: the scene-structured highlight selector
 
-**Consensus is the recommended unsubmitted candidate.** Build `submissions/submission_consensus.zip` with `.venv/Scripts/python.exe -u hunt_out/build19.py`. Add `--cv sorted` or `--cv rotated` to reproduce the whole-album scores of **98.1651 and 98.1489**. See [US-028](../docs/work/items/US-028.md) for archive checks and the limits of these estimates. The best server score is still 93.8.
+**Occasions is the recommended unsubmitted candidate.** Build `submissions/submission_occasions.zip` with `.venv/Scripts/python.exe -u hunt_out/build21.py`. Add `--cv sorted` or `--cv rotated` for whole-album scores of **98.2945 and 98.2935**. See [US-029](../docs/work/items/US-029.md) for archive checks and the limits of these estimates. The best reported server score is 93.8.
+
+- `moments20.py` compares social cues within bursts, combines frame scores and checks for food traditions on movable feast days. `build20.py` isolates the changes for distinct titles. `build21.py` also initializes sparse celebration cues from related learned weights before fitting on whole stories.
+- `validate18.py --occasions` compares the saved outputs of builds 19 through 21. Add `--inputs` for an archive check or `--by size`, `--by quarter` or `--by paired` for fresh fits. `audit14.py --version 21 --archive` reports gains and reweighting scenarios. `stress20.py` refits the distinct-title selector and removes caption fields on held-out stories.
+
+**Consensus** scored 98.1651 and 98.1489. Build `submissions/submission_consensus.zip` with `.venv/Scripts/python.exe -u hunt_out/build19.py`. See [US-028](../docs/work/items/US-028.md).
 
 - `variety18.py` chooses one frame per scene and title. It limits repeated subjects and fits caption weights by measuring errors in the final selections. `build18.py` isolates this change and averaged 98.1225.
 - `consensus19.py` adjusts scores for the distinct-title albums using details shared across nearby photos. Its builder reuses Variety's fitted components.

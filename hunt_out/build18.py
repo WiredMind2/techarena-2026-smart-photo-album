@@ -16,7 +16,7 @@ from hunt_out.variety18 import refine_weights
 ZIP = build7.ROOT / "submissions" / "submission_variety.zip"
 
 
-def fit(albums):
+def fit(albums, *, initialize=None):
     model = build11.fit(albums)
     # Retain the segmentation, type and rare-caption components. The ordinary
     # selector no longer needs the stack trained by the earlier builders.
@@ -24,7 +24,10 @@ def fit(albums):
         del model[name]
     data, _ = train7.training_data(albums)
     model["expressive"] = train_expressive(data)
-    model["weights"] = refine_weights(data, model["weights"])
+    weights = model["weights"]
+    if initialize is not None:
+        weights = initialize(weights)
+    model["weights"] = refine_weights(data, weights)
     return model
 
 

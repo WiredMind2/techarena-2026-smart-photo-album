@@ -2,7 +2,17 @@
 
 ## Recommended if an extra attempt is granted · December 13
 
-Use **`submissions/submission_consensus.zip`**. The best confirmed server result is still 93.8. No new attempt or score has been reported. Consensus scored **98.1651 and 98.1489** on the two whole-album splits. Its mean of **98.1570** clears the local target and gains 1.1433 points over Balance. The largest improvement came from ranking photos against the final set of highlights selected for a story.
+Use **`submissions/submission_occasions.zip`**. Its SHA-256 starts with `ef574350d792a5b7`. The best confirmed server result remains 93.8 for submission 58577. The team has requested additional attempts.
+
+Occasions scored **98.2945 and 98.2935** on the two standard whole-album splits. On each it improved 10 albums, tied 30 and lost none against Consensus. The two hardest albums rose from 80.66 to 82.10. Most of the improvement on those albums came from identifying more bursts containing a highlight. The other 38 averaged 99.15.
+
+Only two development albums have mostly distinct titles. The gain on them weakens when facial expressions are removed and disappears when only titles and gists remain. Holding the observed performance within each style fixed, a 15% share of difficult albums gives 96.59 and a 20% share gives 95.74. The server mix is unknown.
+
+Build with `.venv/Scripts/python.exe -u hunt_out/build21.py`. Add `--cv sorted` or `--cv rotated` for scores. Use `hunt_out/validate18.py --occasions --inputs` to check the extracted archive. [US-029](work/items/US-029.md) has the full digest, stress tests and commands. Preserve all previous ZIPs.
+
+## Earlier Consensus candidate · December 13
+
+The earlier **`submissions/submission_consensus.zip`** scored **98.1651 and 98.1489** on the two whole-album splits. Its mean of **98.1570** clears the local target and gains 1.1433 points over Balance. The largest improvement came from ranking photos against the final set of highlights selected for a story.
 
 Consensus also averaged **98.01 by album size** and **98.10 by calendar quarter**. The same 40 albums informed the design and all validation groups. Only two have mostly distinct titles. The other 38 averaged 99.08, while those two averaged 80.66. Reweighting that style to 15% of albums gives 96.32 and 20% gives 95.39, assuming unchanged performance within each style. The server mix is unknown and 96.3 remains unconfirmed.
 

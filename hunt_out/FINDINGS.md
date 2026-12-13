@@ -1,5 +1,13 @@
 # Smart Photo Album model review · 2026-12-12
 
+## December 13 · Occasions candidate, unsubmitted
+
+**Occasions reached 98.2940 locally**, up 0.1370 over Consensus. On each five-fold run it improved 10 of the 40 albums and tied the rest. It also improved each comparison grouped by album size, quarter or pairs of different styles. The best reported server result remains 93.8.
+
+The two hardest albums averaged 82.10, up from 80.66. The selector recovered more bursts containing a highlight. In the sorted run it missed 72 of 279 such bursts, down from 85, but chose a wrong frame in 38, up from 36. With only title and gist available the small advantage disappeared. Further work should focus on choosing the correct frame within a burst and testing additional independently labeled albums of this style.
+
+The remaining 38 albums averaged 99.15. Starting rare celebration terms at the learned weights of similar terms removed another 18 highlight errors per run. [US-029](../docs/work/items/US-029.md) records the full checks and limitations.
+
 ## December 13 · Consensus candidate, unsubmitted
 
 **Consensus reached 98.1570 locally** on the two standard whole-album splits, up 1.1433 over Balance. Both models produced identical story IDs and categories. The new selector counts evidence for subjects in the visible caption and allows several photos of each subject. It learns word weights from the resulting selection errors. This change alone reached 98.1225. The biggest gain came from the 16 plain albums. They averaged 98.72, up from 96.61.

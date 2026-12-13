@@ -1,4 +1,4 @@
-"""Compare Variety or Consensus with Balance, including shifted splits."""
+"""Compare Variety and Consensus with Balance, or Moments and Occasions with Consensus."""
 
 import argparse
 import json
@@ -10,6 +10,8 @@ from types import ModuleType
 import blocked14
 import build18
 import build19
+import build20
+import build21
 import compare13
 import cv7
 import numpy as np
@@ -20,15 +22,22 @@ from threadpoolctl import threadpool_limits
 from validate16 import OUT, evaluation_albums
 
 
+def reference(name):
+    if name in {"moments", "occasions"}:
+        return 19, "consensus"
+    return 17, "balance"
+
+
 def report(label, results, name):
+    _, baseline = reference(name)
     assert results.album.is_unique and not results.isna().any().any()
     if label != "paired":
         assert sorted(results.album.tolist()) == list(range(40))
-    delta = results[name] - results.balance
+    delta = results[name] - results[baseline]
     print(
         label,
         len(delta),
-        results[["balance", name]].mean().round(4).to_dict(),
+        results[[baseline, name]].mean().round(4).to_dict(),
         "gain",
         round(float(delta.mean()), 4),
         "folds",
@@ -85,22 +94,50 @@ def compare(tag, version, name):
             .reset_index(drop=True)
         )
 
-    old, new = load(17), load(version)
-    fixed = ["album", "fold", "story_type", "segmentation"]
+    ref, baseline = reference(name)
+    old, new = load(ref), load(version)
+    fixed = ["album", "fold", "segmentation"]
+    changed = ["key_photo"]
+    if version in (20, 21):
+        changed.append("story_type")
+    else:
+        fixed.append("story_type")
     pd.testing.assert_frame_equal(old[fixed], new[fixed])
-    results = new[["album", "fold"]].assign(balance=100 * old.total)
+    results = new[["album", "fold"]].copy()
+    results[baseline] = 100 * old.total
     results[name] = 100 * new.total
     report(tag, results, name)
-    a = pd.read_csv(OUT / f"pred17_{tag}.csv")
+    a = pd.read_csv(OUT / f"pred{ref}_{tag}.csv")
     b = pd.read_csv(OUT / f"pred{version}_{tag}.csv")
-    pd.testing.assert_frame_equal(
-        a.drop(columns="key_photo"), b.drop(columns="key_photo")
-    )
+    pd.testing.assert_frame_equal(a.drop(columns=changed), b.drop(columns=changed))
     albums = train7.albums()
     data, _ = train7.training_data(albums)
     family = np.select([data.unique, data.temp], ["distinct", "template"], "plain")
     assert np.array_equal(b.album_index, data.album)
     assert np.array_equal(b.event_id, pd.concat(albums).event_id)
+    if version in (20, 21):
+        ordinary = family != "distinct"
+        if version == 20:
+            pd.testing.assert_frame_equal(a[ordinary], b[ordinary])
+            print("unchanged ordinary rows", int(ordinary.sum()))
+        else:
+            moments = pd.read_csv(OUT / f"pred20_{tag}.csv")
+            pd.testing.assert_frame_equal(moments[~ordinary], b[~ordinary])
+            pd.testing.assert_frame_equal(
+                moments.drop(columns="key_photo"), b.drop(columns="key_photo")
+            )
+            print("unchanged distinct rows from Moments", int((~ordinary).sum()))
+        diff = a.story_type.ne(b.story_type)
+        assert a.story_type[diff].eq("Dining Out").all()
+        assert b.story_type[diff].eq("Traditional Festival Celebration").all()
+        print("reclassified", int(diff.sum()))
+        for i, album in enumerate(albums):
+            for frame, scores in [(a, old), (b, new)]:
+                pred = frame[frame.album_index == i]
+                metrics = score_album(pred, album)
+                np.testing.assert_allclose(
+                    scores.loc[i, list(metrics)].to_numpy(), list(metrics.values())
+                )
     if version == 19:
         variety = pd.read_csv(OUT / f"pred18_{tag}.csv")
         ordinary = family != "distinct"
@@ -123,7 +160,7 @@ def compare(tag, version, name):
         print(
             style,
             len(ids),
-            results.loc[ids, ["balance", name]].mean().round(4).to_dict(),
+            results.loc[ids, [baseline, name]].mean().round(4).to_dict(),
             "highlight errors",
             errors,
         )
@@ -142,7 +179,8 @@ def blocked(by, version, name, builder):
     rows = []
     for fold, held in groups:
         train = [a for i, a in enumerate(albums) if i not in held]
-        pipe = cv7.fit(current, train, build18.fit)
+        fit = build21.fit if version == 21 else build18.fit
+        pipe = cv7.fit(current, train, fit)
         suffixes = pipe.choice_model["suffixes"]
         for i, a in evaluation_albums(albums, held, paired, suffixes):
             pred = pipe.process_album(a[INPUT_COLUMNS].copy())
@@ -159,7 +197,8 @@ def blocked(by, version, name, builder):
     OUT.mkdir(exist_ok=True, parents=True)
     new = pd.DataFrame(rows)
     new.to_csv(OUT / f"blocked{version}_{by}.csv", index=False)
-    baseline = OUT / f"blocked17_{by}.csv"
+    ref, _ = reference(name)
+    baseline = OUT / f"blocked{ref}_{by}.csv"
     if baseline.exists():
         old = pd.read_csv(baseline)
         merged = new.merge(
@@ -168,18 +207,28 @@ def blocked(by, version, name, builder):
         report(by, merged, name)
     else:
         print(by, name, round(new[name].mean(), 4))
-        print("For paired gains, run validate16.py --balance --by", by)
+        command = (
+            "validate18.py --consensus" if ref == 19 else "validate16.py --balance"
+        )
+        print("For paired gains, run", command, "--by", by)
 
 
 if __name__ == "__main__":
     ap = argparse.ArgumentParser()
     ap.add_argument("--by", choices=["paired", "size", "quarter"])
-    ap.add_argument("--consensus", action="store_true")
+    variants = ap.add_mutually_exclusive_group()
+    variants.add_argument("--consensus", action="store_true")
+    variants.add_argument("--moments", action="store_true")
+    variants.add_argument("--occasions", action="store_true")
     ap.add_argument("--inputs", action="store_true")
     args = ap.parse_args()
     version, name, builder = (
         (19, "consensus", build19) if args.consensus else (18, "variety", build18)
     )
+    if args.moments:
+        version, name, builder = 20, "moments", build20
+    if args.occasions:
+        version, name, builder = 21, "occasions", build21
     with threadpool_limits(limits=1):
         if args.inputs:
             compare13.archive(builder)
@@ -193,7 +242,7 @@ if __name__ == "__main__":
             )
             print(
                 "Album mean",
-                results.groupby("album")[["balance", name]]
+                results.groupby("album")[[reference(name)[1], name]]
                 .mean()
                 .mean()
                 .round(4)

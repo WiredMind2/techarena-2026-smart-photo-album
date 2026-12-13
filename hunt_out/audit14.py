@@ -1,7 +1,7 @@
 """Compare saved album-held-out predictions and quantify remaining errors.
 
 Run the reference and selected builders with --cv sorted and --cv rotated first.
-Variety and Consensus use Balance as their reference. Versions 16 and 17 use Adaptive.
+Moments and Occasions use Consensus. Variety and Consensus use Balance. Versions 16 and 17 use Adaptive.
 Earlier versions use 13.
 """
 
@@ -13,6 +13,8 @@ import build16
 import build17
 import build18
 import build19
+import build20
+import build21
 import compare13
 import numpy as np
 import pandas as pd
@@ -59,6 +61,25 @@ def highlight_losses(data, pred, count):
     )
 
 
+def story_sensitivity(data, prev, pred, album):
+    """Omit one reference story at a time from scoring, keeping the fits fixed."""
+    mask = (data.album == album) & data.story.ne("Noise")
+    labels = data.story[mask]
+
+    def omit(frame):
+        flags = frame.key_photo.eq("Y")
+        count = data.key.astype(int) + flags.astype(int)
+        hits = data.key & flags
+        # Retain any false positives on Noise, which is not a story.
+        total = data.album == album
+        num = hits[total].sum() - hits[mask].groupby(labels).sum()
+        den = count[total].sum() - count[mask].groupby(labels).sum()
+        return 200 * num / den.replace(0, np.nan)
+
+    change = omit(pred) - omit(prev)
+    return change.min(), change.max()
+
+
 def report(data, tag, version):
     out = train7.ROOT / "eval_out" / "choice"
 
@@ -67,13 +88,14 @@ def report(data, tag, version):
         assert frame.album.is_unique
         return frame.set_index("album").sort_index()
 
-    reference = {19: 17, 18: 17, 17: 15, 16: 15}.get(version, 13)
+    reference = {21: 19, 20: 19, 19: 17, 18: 17, 17: 15, 16: 15}.get(version, 13)
     old = scores(reference)
     new = scores(version)
     assert old.fold.equals(new.fold)
     pred = pd.read_csv(out / f"pred{version}_{tag}.csv")
     prev = pd.read_csv(out / f"pred{reference}_{tag}.csv")
-    assert pred.drop(columns="key_photo").equals(prev.drop(columns="key_photo"))
+    variable = ["key_photo", "story_type"] if version in (20, 21) else ["key_photo"]
+    assert pred.drop(columns=variable).equals(prev.drop(columns=variable))
     assert np.array_equal(pred.event_id, data.event_id)
     assert np.array_equal(pred.album_index, data.album)
     hits = data.key & pred.key_photo.eq("Y")
@@ -94,6 +116,37 @@ def report(data, tag, version):
         [data.unique, data.temp], ["distinct", "template"], default="repeated"
     )
     new["style"] = pd.Series(style).groupby(data.album).first()
+    if version in (20, 21):
+        if version == 20:
+            ordinary = style != "distinct"
+            assert pred[ordinary].equals(prev[ordinary])
+        ids = new.index[new["style"] == "distinct"]
+        assert old.segmentation.equals(new.segmentation)
+        detail = pd.DataFrame(
+            {
+                "old": 100 * old.total,
+                "new": 100 * new.total,
+                "type_gain": 30 * (new.story_type - old.story_type),
+                "key_gain": 40 * (new.highlights - old.highlights),
+                "old_hits": (data.key & prev.key_photo.eq("Y"))
+                .groupby(data.album)
+                .sum(),
+                "hits": hits.groupby(data.album).sum(),
+                "picks": pred.key_photo.eq("Y").groupby(data.album).sum(),
+                "keys": data.key.groupby(data.album).sum(),
+            }
+        )
+        print(tag, "distinct albums")
+        print(detail.loc[ids].round(4).to_string())
+        for album in ids:
+            limits = story_sensitivity(data, prev, pred, album)
+            print(
+                "Dice gain omitting any one story", album, np.round(limits, 3).tolist()
+            )
+        print(
+            "Mean gains by component",
+            detail[["type_gain", "key_gain"]].mean().round(5).to_dict(),
+        )
     loss = highlight_losses(data, pred, count)
     np.testing.assert_allclose(
         loss.sum(axis=1), (1 - new.highlights) * 40 / len(new), atol=1e-10
@@ -168,6 +221,8 @@ if __name__ == "__main__":
         17: build17,
         18: build18,
         19: build19,
+        20: build20,
+        21: build21,
     }
     parser.add_argument("--version", type=int, choices=builders, default=14)
     parser.add_argument("--archive", action="store_true")
