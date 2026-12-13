@@ -168,7 +168,7 @@ Later the same morning:
 - The shipped scene grouping `g` already matches the generator's beats (1 multi-key beat in 6,484). Prefix-merged base titles create 65 (`prefix_beats.py`).
 - Segmentation "splits" in templated albums are mostly real story photos marked Noise (Riga 38 rows). Fixing all of them is worth about +0.8 segmentation (`seg_diag.py`).
 
-## 2026-12-13 05:20 CET: server 89.3 (`submission_unique.zip`, sub 58545) and the second 95 push
+## 2026-12-13 ~05:00 CET: server 89.3 (`submission_unique.zip`, sub 58545) and the second 95 push
 
 - Server: `submission_unique.zip` scored **89.3** (+0.6 over 88.7). The type fix alone was expected to add about +0.6, and the unique rule +0.2 at a training-like 5% share or +0.7 at 10–14%. The result points to a training-like mix. The earlier 3-point family-mix fit (80/6/14) is not supported.
 - The test key density matches training: the old per-photo ranker transferred exactly (47.3 local vs 47.75 server with counts near round(n/10)), so a count-multiplier probe was not needed.
