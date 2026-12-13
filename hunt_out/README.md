@@ -1,6 +1,12 @@
 # hunt_out: the scene-structured highlight selector
 
-**Occasions is the recommended unsubmitted candidate.** Build `submissions/submission_occasions.zip` with `.venv/Scripts/python.exe -u hunt_out/build21.py`. Add `--cv sorted` or `--cv rotated` for whole-album scores of **98.2945 and 98.2935**. See [US-029](../docs/work/items/US-029.md) for archive checks and the limits of these estimates. The best reported server score is 93.8.
+**Spacing is the recommended unsubmitted candidate.** Build `submissions/submission_spacing.zip` with `.venv/Scripts/python.exe -u hunt_out/build23.py`. Add `--cv sorted` or `--cv rotated` for whole-album scores of **98.5813 and 98.5668**. See [US-030](../docs/work/items/US-030.md) for server scenarios, checks and limitations. The best reported server score is 93.8.
+
+- `framing22.py` handles title changes and subject limits. `build22.py` isolates its effect. `spacing23.py` measures competition from nearby portraits. `build23.py` adds that adjustment and retains subject limits when filling shortfalls.
+- `validate18.py --spacing` compares predictions with Framing. Use `--framing` to compare with Occasions. Add `--inputs` to verify the extracted ZIP or `--by size`, `--by quarter` or `--by paired` for fresh fits.
+- `stress20.py --spacing` tests missing caption fields on the two distinct-title albums. `audit14.py --version 23 --archive` attributes errors. `transfer23.py` compares the saved runs with both recent server gaps.
+
+**Occasions** scored **98.2945 and 98.2935**. Build `submissions/submission_occasions.zip` with `.venv/Scripts/python.exe -u hunt_out/build21.py`. See [US-029](../docs/work/items/US-029.md).
 
 - `moments20.py` compares social cues within bursts, combines frame scores and checks for food traditions on movable feast days. `build20.py` isolates the changes for distinct titles. `build21.py` also initializes sparse celebration cues from related learned weights before fitting on whole stories.
 - `validate18.py --occasions` compares the saved outputs of builds 19 through 21. Add `--inputs` for an archive check or `--by size`, `--by quarter` or `--by paired` for fresh fits. `audit14.py --version 21 --archive` reports gains and reweighting scenarios. `stress20.py` refits the distinct-title selector and removes caption fields on held-out stories.

@@ -1,15 +1,19 @@
 """Stress-test only distinct-title highlight selection on frozen held-out stories.
 
-Run the sorted and rotated checks for builds 19 and 20 first. Refit only the
+Run the sorted and rotated checks for builds 19 and 20 first, or builds 22
+and 23 with --spacing. Refit only the
 two models needed by this selector, verify both predictions frame for frame,
 then remove optional caption evidence. This is not a full-pipeline score.
 """
 
+import argparse
 import json
 from types import ModuleType
 
 import build19
 import build20
+import build22
+import build23
 import cv7
 import numpy as np
 import pandas as pd
@@ -59,13 +63,16 @@ def measure(d, choices, truth, stories):
     }
 
 
-def stress(tag, albums, distinct, selectors):
+def stress(tag, albums, distinct, selectors, versions):
     out = train7.ROOT / "eval_out" / "choice"
-    folds = pd.read_csv(out / f"scores19_{tag}.csv").set_index("album").fold
+    first, second = versions
+    folds = pd.read_csv(out / f"scores{first}_{tag}.csv").set_index("album").fold
     assert folds.sort_index().equals(
-        pd.read_csv(out / f"scores20_{tag}.csv").set_index("album").fold.sort_index()
+        pd.read_csv(out / f"scores{second}_{tag}.csv")
+        .set_index("album")
+        .fold.sort_index()
     )
-    saved = [pd.read_csv(out / f"pred{v}_{tag}.csv") for v in (19, 20)]
+    saved = [pd.read_csv(out / f"pred{v}_{tag}.csv") for v in versions]
     assert saved[0].story_id.equals(saved[1].story_id)
     rows = []
     for index in distinct:
@@ -88,7 +95,7 @@ def stress(tag, albums, distinct, selectors):
         for mode in ("original", "no_expression", "title_gist"):
             frame["Caption"] = album.Caption.map(lambda s, mode=mode: simplify(s, mode))
             d = selectors[0].photo_context(frame, cols, ts * 1e-9, suffixes)
-            for version, module, pred in zip((19, 20), selectors, expected):
+            for version, module, pred in zip(versions, selectors, expected):
                 flags = module.rare_highlights(d, stories, model)
                 if mode == "original":
                     assert np.array_equal(flags, pred.key_photo)
@@ -106,12 +113,21 @@ def stress(tag, albums, distinct, selectors):
 
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--spacing", action="store_true")
+    args = parser.parse_args()
+    builders = (
+        {22: build22, 23: build23} if args.spacing else {19: build19, 20: build20}
+    )
     albums = train7.albums()
     data, _ = train7.training_data(albums)
     distinct = data.album[data.unique].unique()
-    selectors = [implementation(builder) for builder in (build19, build20)]
+    selectors = [implementation(builder) for builder in builders.values()]
     stats = pd.concat(
-        [stress(tag, albums, distinct, selectors) for tag in ("sorted", "rotated")]
+        [
+            stress(tag, albums, distinct, selectors, tuple(builders))
+            for tag in ("sorted", "rotated")
+        ]
     )
     print(
         stats[stats["mode"] == "original"]

@@ -2,7 +2,17 @@
 
 ## Recommended if an extra attempt is granted · December 13
 
-Use **`submissions/submission_occasions.zip`**. Its SHA-256 starts with `ef574350d792a5b7`. The best confirmed server result remains 93.8 for submission 58577. The team has requested additional attempts.
+Use **`submissions/submission_spacing.zip`**. Its SHA-256 starts with `bd576c56efb5f937`. The best reported server result remains 93.8 for submission 58577. The team requested more attempts. No attempt was used to produce this candidate.
+
+Spacing scored **98.5813 and 98.5668** on the two whole-album splits. It gained 0.2801 points on average over Occasions. All ten fold means improved. Spacing changes only highlight selection. It separates nearby scenes, preserves subject variety when filling a minimum and avoids redundant portraits in stories with mostly distinct titles.
+
+The two distinct-title albums averaged 82.31 and the other 38 averaged 99.43. If the last two local-to-server gaps average out, Spacing would score **95.64**. With the observed performance within each style and a 15% share of distinct-title albums it would score 96.86. At 20% it would score 96.01. These are separate assumptions. **96.3 remains unverified.**
+
+Build with `.venv/Scripts/python.exe -u hunt_out/build23.py`. Add `--cv sorted` or `--cv rotated` to score held-out albums. Check the extracted archive with `hunt_out/validate18.py --spacing --inputs`. See [US-030](work/items/US-030.md) for the digest, stress tests and remaining errors. Preserve earlier archives.
+
+## Earlier Occasions candidate · December 13
+
+The previous archive is **`submissions/submission_occasions.zip`**. Its SHA-256 starts with `ef574350d792a5b7`.
 
 Occasions scored **98.2945 and 98.2935** on the two standard whole-album splits. On each it improved 10 albums, tied 30 and lost none against Consensus. The two hardest albums rose from 80.66 to 82.10. Most of the improvement on those albums came from identifying more bursts containing a highlight. The other 38 averaged 99.15.
 

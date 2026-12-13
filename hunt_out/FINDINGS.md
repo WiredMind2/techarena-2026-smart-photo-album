@@ -1,5 +1,15 @@
 # Smart Photo Album model review · 2026-12-12
 
+## December 13 · Spacing candidate, unsubmitted
+
+**Spacing scored 98.5741 locally**, up 0.2801 over Occasions. It beat the submitted Adaptive model on all 40 album averages and improved each of the ten fold means against Occasions. It also beat Occasions by 0.2694 when grouped by size, 0.2799 by quarter and 0.2491 on 14 mixed pairs.
+
+Framing accounts for most of the gain. It recognizes short runs of a new title as separate moments, changes the priority of competing subject cues and reserves only titles that actually win. Spacing keeps subject limits in force when filling a shortfall and makes it harder for several nearby portraits to dominate a story.
+
+The two distinct-title albums improved from 82.10 to 82.31. The selector drops 18 photos across those two albums per run, including three or four correct ones. Precision improved enough to raise highlight Dice from 57.98 to 58.50. The improvement persisted without facial expressions and with only title and gist. On one album it can disappear if a single story is omitted.
+
+The best reported server result remains 93.8. Applying the average gap from the last two submissions gives **95.64**. Further progress toward 96.3 depends heavily on the difficult albums. See [US-030](../docs/work/items/US-030.md) for reproduction, component scores, archive verification and alternative assumptions.
+
 ## December 13 · Occasions candidate, unsubmitted
 
 **Occasions reached 98.2940 locally**, up 0.1370 over Consensus. On each five-fold run it improved 10 of the 40 albums and tied the rest. It also improved each comparison grouped by album size, quarter or pairs of different styles. The best reported server result remains 93.8.

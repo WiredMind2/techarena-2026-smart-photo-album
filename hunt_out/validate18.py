@@ -1,4 +1,4 @@
-"""Compare Variety and Consensus with Balance, or Moments and Occasions with Consensus."""
+"""Check the standalone selector and compare it with its predecessor."""
 
 import argparse
 import json
@@ -12,6 +12,8 @@ import build18
 import build19
 import build20
 import build21
+import build22
+import build23
 import compare13
 import cv7
 import numpy as np
@@ -23,6 +25,10 @@ from validate16 import OUT, evaluation_albums
 
 
 def reference(name):
+    if name == "spacing":
+        return 22, "framing"
+    if name == "framing":
+        return 21, "occasions"
     if name in {"moments", "occasions"}:
         return 19, "consensus"
     return 17, "balance"
@@ -115,6 +121,10 @@ def compare(tag, version, name):
     family = np.select([data.unique, data.temp], ["distinct", "template"], "plain")
     assert np.array_equal(b.album_index, data.album)
     assert np.array_equal(b.event_id, pd.concat(albums).event_id)
+    if version == 22:
+        distinct = family == "distinct"
+        pd.testing.assert_frame_equal(a[distinct], b[distinct])
+        print("unchanged distinct rows", int(distinct.sum()))
     if version in (20, 21):
         ordinary = family != "distinct"
         if version == 20:
@@ -131,6 +141,7 @@ def compare(tag, version, name):
         assert a.story_type[diff].eq("Dining Out").all()
         assert b.story_type[diff].eq("Traditional Festival Celebration").all()
         print("reclassified", int(diff.sum()))
+    if version >= 20:
         for i, album in enumerate(albums):
             for frame, scores in [(a, old), (b, new)]:
                 pred = frame[frame.album_index == i]
@@ -179,7 +190,7 @@ def blocked(by, version, name, builder):
     rows = []
     for fold, held in groups:
         train = [a for i, a in enumerate(albums) if i not in held]
-        fit = build21.fit if version == 21 else build18.fit
+        fit = builder.fit if version >= 21 else build18.fit
         pipe = cv7.fit(current, train, fit)
         suffixes = pipe.choice_model["suffixes"]
         for i, a in evaluation_albums(albums, held, paired, suffixes):
@@ -207,9 +218,12 @@ def blocked(by, version, name, builder):
         report(by, merged, name)
     else:
         print(by, name, round(new[name].mean(), 4))
-        command = (
-            "validate18.py --consensus" if ref == 19 else "validate16.py --balance"
-        )
+        command = {
+            17: "validate16.py --balance",
+            19: "validate18.py --consensus",
+            21: "validate18.py --occasions",
+            22: "validate18.py --framing",
+        }[ref]
         print("For paired gains, run", command, "--by", by)
 
 
@@ -220,6 +234,8 @@ if __name__ == "__main__":
     variants.add_argument("--consensus", action="store_true")
     variants.add_argument("--moments", action="store_true")
     variants.add_argument("--occasions", action="store_true")
+    variants.add_argument("--framing", action="store_true")
+    variants.add_argument("--spacing", action="store_true")
     ap.add_argument("--inputs", action="store_true")
     args = ap.parse_args()
     version, name, builder = (
@@ -229,6 +245,10 @@ if __name__ == "__main__":
         version, name, builder = 20, "moments", build20
     if args.occasions:
         version, name, builder = 21, "occasions", build21
+    if args.framing:
+        version, name, builder = 22, "framing", build22
+    if args.spacing:
+        version, name, builder = 23, "spacing", build23
     with threadpool_limits(limits=1):
         if args.inputs:
             compare13.archive(builder)

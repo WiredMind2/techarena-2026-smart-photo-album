@@ -1,7 +1,8 @@
 """Compare saved album-held-out predictions and quantify remaining errors.
 
 Run the reference and selected builders with --cv sorted and --cv rotated first.
-Moments and Occasions use Consensus. Variety and Consensus use Balance. Versions 16 and 17 use Adaptive.
+Spacing uses Framing. Framing uses Occasions. Moments and Occasions use Consensus.
+Variety and Consensus use Balance. Versions 16 and 17 use Adaptive.
 Earlier versions use 13.
 """
 
@@ -15,6 +16,8 @@ import build18
 import build19
 import build20
 import build21
+import build22
+import build23
 import compare13
 import numpy as np
 import pandas as pd
@@ -88,7 +91,9 @@ def report(data, tag, version):
         assert frame.album.is_unique
         return frame.set_index("album").sort_index()
 
-    reference = {21: 19, 20: 19, 19: 17, 18: 17, 17: 15, 16: 15}.get(version, 13)
+    reference = {23: 22, 22: 21, 21: 19, 20: 19, 19: 17, 18: 17, 17: 15, 16: 15}.get(
+        version, 13
+    )
     old = scores(reference)
     new = scores(version)
     assert old.fold.equals(new.fold)
@@ -116,7 +121,7 @@ def report(data, tag, version):
         [data.unique, data.temp], ["distinct", "template"], default="repeated"
     )
     new["style"] = pd.Series(style).groupby(data.album).first()
-    if version in (20, 21):
+    if version in (20, 21, 23):
         if version == 20:
             ordinary = style != "distinct"
             assert pred[ordinary].equals(prev[ordinary])
@@ -223,6 +228,8 @@ if __name__ == "__main__":
         19: build19,
         20: build20,
         21: build21,
+        22: build22,
+        23: build23,
     }
     parser.add_argument("--version", type=int, choices=builders, default=14)
     parser.add_argument("--archive", action="store_true")
