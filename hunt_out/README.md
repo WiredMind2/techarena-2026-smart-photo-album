@@ -1,6 +1,12 @@
 # hunt_out: the scene-structured highlight selector
 
-**Balance is the current unsubmitted candidate.** Run `.venv/Scripts/python.exe -u hunt_out/build17.py` to build `submissions/submission_balance.zip`. Add `--cv sorted` or `--cv rotated` for the two local checks, or `--cv paired` to combine withheld albums of different styles. The standard checks scored **96.98 and 97.05**. See [US-027](../docs/work/items/US-027.md) for the transfer risk and verification.
+**Consensus is the recommended unsubmitted candidate.** Build `submissions/submission_consensus.zip` with `.venv/Scripts/python.exe -u hunt_out/build19.py`. Add `--cv sorted` or `--cv rotated` to reproduce the whole-album scores of **98.1651 and 98.1489**. See [US-028](../docs/work/items/US-028.md) for archive checks and the limits of these estimates. The best server score is still 93.8.
+
+- `variety18.py` chooses one frame per scene and title. It limits repeated subjects and fits caption weights by measuring errors in the final selections. `build18.py` isolates this change and averaged 98.1225.
+- `consensus19.py` adjusts scores for the distinct-title albums using details shared across nearby photos. Its builder reuses Variety's fitted components.
+- `validate18.py --consensus` compares saved scores and predictions from versions 17, 18 and 19. Add `--inputs` to exercise the extracted ZIP, or `--by size`, `--by quarter` or `--by paired` to refit with different groups held out. Omit `--consensus` to check Variety. `audit14.py --version 19 --archive` checks the archive and reports errors by caption style.
+
+**Balance** is the previous candidate. Run `.venv/Scripts/python.exe -u hunt_out/build17.py` to build `submissions/submission_balance.zip`. Add `--cv sorted` or `--cv rotated` for the two local checks, or `--cv paired` to combine withheld albums of different styles. The standard checks scored **96.98 and 97.05**. See [US-027](../docs/work/items/US-027.md) for the transfer risk and verification.
 
 `subjects16.py` trains a network that estimates how many selected photos cover a subject. `build16.py` isolates its contribution. `calibration17.py` adjusts the caption scores and learns which cues to limit when they repeat. `validate16.py --balance` compares the final candidate with adaptive. Add `--by size` or `--by quarter` to refit on grouped splits. `audit14.py --version 17 --archive` checks the ZIP and attributes the remaining loss.
 

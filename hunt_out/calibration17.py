@@ -13,8 +13,14 @@ def calibrate(model, data, terms):
     model["repeat_limits"] = learn_limits(pool[pool.goal7 > 3], terms)
     # The score sums substring matches. For example, "programme" can also
     # match "program", and plural nouns can activate a singular cue.
-    model["weights"] = {
-        **model["weights"],
+    model["weights"] = calibrated_weights(model["weights"])
+    return model
+
+
+def calibrated_weights(weights):
+    """Shared starting point for the Balance and Variety selectors."""
+    return {
+        **weights,
         "guests": 3,
         "ceremony": 4,
         "photos": 0,
@@ -23,7 +29,6 @@ def calibrate(model, data, terms):
         "receipt": -2,
         "cup": -1,
     }
-    return model
 
 
 def learn_limits(t, terms):

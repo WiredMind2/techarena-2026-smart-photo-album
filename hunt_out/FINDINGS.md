@@ -1,5 +1,13 @@
 # Smart Photo Album model review · 2026-12-12
 
+## December 13 · Consensus candidate, unsubmitted
+
+**Consensus reached 98.1570 locally** on the two standard whole-album splits, up 1.1433 over Balance. Both models produced identical story IDs and categories. The new selector counts evidence for subjects in the visible caption and allows several photos of each subject. It learns word weights from the resulting selection errors. This change alone reached 98.1225. The biggest gain came from the 16 plain albums. They averaged 98.72, up from 96.61.
+
+The extra 0.0345 comes from comparing recurring details across frames of a burst in the two distinct-title albums. These albums averaged 80.66 and account for more than half the remaining loss. Differences in the frequency and difficulty of this style could materially change the server result. If 20% of albums had this style and the two group means held, the mean would be 95.39.
+
+The 98 local goal is met. The 96.3 server goal remains open. No ZIP has been submitted since the reported 93.8. [US-028](../docs/work/items/US-028.md) records the exact settings, checks and limitations.
+
 ## December 13 · Balance candidate, unsubmitted
 
 Tracking a distribution over subject counts improved the two standard five-fold scores by 0.0900 and 0.0952 points over adaptive. The model limits each path to the story's quota. A second experiment adjusted a few generic caption cues and learned when repeated mentions stop earning new selections. The combined scores were **96.9759 and 97.0514**, up **0.3630 and 0.3767**. Both runs preserved every story ID and category from adaptive.

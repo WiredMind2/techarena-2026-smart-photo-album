@@ -1,7 +1,8 @@
 """Compare saved album-held-out predictions and quantify remaining errors.
 
 Run the reference and selected builders with --cv sorted and --cv rotated first.
-Versions 16 and 17 use adaptive (15) as the reference. Earlier versions use 13.
+Variety and Consensus use Balance as their reference. Versions 16 and 17 use Adaptive.
+Earlier versions use 13.
 """
 
 import argparse
@@ -10,6 +11,8 @@ import build14
 import build15
 import build16
 import build17
+import build18
+import build19
 import compare13
 import numpy as np
 import pandas as pd
@@ -64,7 +67,7 @@ def report(data, tag, version):
         assert frame.album.is_unique
         return frame.set_index("album").sort_index()
 
-    reference = 15 if version >= 16 else 13
+    reference = {19: 17, 18: 17, 17: 15, 16: 15}.get(version, 13)
     old = scores(reference)
     new = scores(version)
     assert old.fold.equals(new.fold)
@@ -158,7 +161,14 @@ def sensitivity(runs):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    builders = {14: build14, 15: build15, 16: build16, 17: build17}
+    builders = {
+        14: build14,
+        15: build15,
+        16: build16,
+        17: build17,
+        18: build18,
+        19: build19,
+    }
     parser.add_argument("--version", type=int, choices=builders, default=14)
     parser.add_argument("--archive", action="store_true")
     args = parser.parse_args()

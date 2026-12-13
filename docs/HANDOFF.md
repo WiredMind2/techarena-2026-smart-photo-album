@@ -2,7 +2,15 @@
 
 ## Recommended if an extra attempt is granted · December 13
 
-Use **`submissions/submission_balance.zip`**. The team requested additional attempts from the organizers. No server score is available for this ZIP. The target is 96.3 and the best confirmed result remains 93.8.
+Use **`submissions/submission_consensus.zip`**. The best confirmed server result is still 93.8. No new attempt or score has been reported. Consensus scored **98.1651 and 98.1489** on the two whole-album splits. Its mean of **98.1570** clears the local target and gains 1.1433 points over Balance. The largest improvement came from ranking photos against the final set of highlights selected for a story.
+
+Consensus also averaged **98.01 by album size** and **98.10 by calendar quarter**. The same 40 albums informed the design and all validation groups. Only two have mostly distinct titles. The other 38 averaged 99.08, while those two averaged 80.66. Reweighting that style to 15% of albums gives 96.32 and 20% gives 95.39, assuming unchanged performance within each style. The server mix is unknown and 96.3 remains unconfirmed.
+
+Build with `.venv/Scripts/python.exe -u hunt_out/build19.py`. For scores, add `--cv sorted` or `--cv rotated`. Run `hunt_out/validate18.py --consensus --inputs` to check the archive with shuffled rows, renamed IDs and compact JSON. See [US-028](work/items/US-028.md) for the exact ZIP, comparisons, dependencies and stress tests. The earlier `submissions/submission_variety.zip` scored 98.1225 with the same models and no distinct-title adjustment.
+
+## Earlier Balance candidate · December 13
+
+The unsubmitted `submissions/submission_balance.zip` is preserved.
 
 Balance averaged **97.01 locally**, gaining 0.37 over adaptive on the same 40 albums. Each of the ten fold means improved. Almost all of the remaining loss is in highlights. Both albums with mostly distinct titles are unchanged. More examples of that style could reduce the server score substantially. [US-027](work/items/US-027.md) records the exact ZIP, commands, checks and limitations.
 
