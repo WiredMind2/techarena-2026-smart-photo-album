@@ -1,6 +1,12 @@
 # Handoff: TechArena 2026 Smart Photo Album
 
-## Unsubmitted coverage candidate · December 13
+## Recommended candidate · December 13
+
+Use `submissions/submission_mixed.zip` for the last upload if no stronger candidate emerges. It is unsubmitted. Rebuild with `.venv/Scripts/python.exe -u hunt_out/build9.py`. Two build runs agreed byte for byte. The latest server score is **92.4** for 58550. The user handles uploads.
+
+The mixed model scored 95.88 and 95.78 across two sets of five folds on the same 40 albums. It improved every fold over 58550. It also fixed a large loss when combining albums of different caption styles in a simulation. We do not know whether that case appears on the server. [US-023](work/items/US-023.md) records the paired comparisons and archive checks. The 95 goal remains unconfirmed.
+
+## Earlier coverage candidate · December 13
 
 `submissions/submission_coverage.zip` passed the isolated runner and scored 95.79 and 95.70 in album-held-out tests. See [US-022](work/items/US-022.md) for its hash and results. All five folds improved on each split. The gain of 0.28–0.37 is smaller than the remaining server gap of 2.6. The user still has the last submission. Keep the 92.4 archive intact.
 

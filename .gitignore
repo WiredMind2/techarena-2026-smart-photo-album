@@ -27,6 +27,7 @@ pipeline_data_corpus/
 best_submission_*.zip
 submissions/submission_context.zip
 submissions/submission_coverage.zip
+submissions/submission_mixed.zip
 
 # Probe artifacts (contain competition data) and research corpus
 probe_p*/

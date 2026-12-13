@@ -1,5 +1,13 @@
 # Smart Photo Album model review · 2026-12-12
 
+## December 13 · Mixed candidate, unsubmitted
+
+The two album-held-out runs scored **95.88 and 95.78**. The gains over the 92.4 submission were +0.38 and +0.45 local points. The mixed model improves seven albums and leaves the other 33 unchanged compared with coverage on each split. See [US-023](../docs/work/items/US-023.md) for checks and commands.
+
+The model checks caption style separately across long gaps. When there is enough evidence of two styles it groups the sections separately. It also removes off-site photos from gym events dominated by one venue. For mostly distinct titles a burst ranker uses an additional caption score. A small word and phrase model learns that score from a semantic classifier during training. It needs no embedding model on the server.
+
+Combining two held-out albums with different styles in each of 14 tests took the context model down to 82.47. The mixed model scored 94.96 and won each pair. No original album triggered the split. There is no evidence about the prevalence of that condition in the hidden data. The improvement on unchanged albums is much smaller than the server gap.
+
 ## December 13 · Coverage candidate, unsubmitted
 
 The verified ZIP scored **95.79 and 95.70** in the same two five-fold checks as 58550. The corresponding changes were +0.28 and +0.37. [US-022](../docs/work/items/US-022.md) gives measurements and reproduction steps. No trial on the hidden data has been made.
