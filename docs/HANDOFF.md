@@ -1,10 +1,12 @@
 # Handoff: TechArena 2026 Smart Photo Album
 
-## Recommended candidate · December 13
+## Final reported result · December 13
 
-**Use `submissions/submission_adaptive.zip` for the last attempt.** The user handles uploads. The last confirmed server score is **92.4** on 58550. Keep its archive and the sequence ZIP unchanged. Rebuild adaptive with `.venv/Scripts/python.exe -u hunt_out/build15.py`. For scoring, add `--cv sorted` or `--cv rotated`.
+**93.8/100 on the server** for submission 58577, up 1.4 points from 58550 and 1.2 short of the 95 goal. The team reported zero attempts left. The next reset at 00:00 CET on December 14 falls five minutes after the stated deadline.
 
-Adaptive scored **96.61 and 96.67 locally**. All ten fold means improved over sequence. The quarter and size checks returned 96.51 and 96.56. The eight largest albums averaged 93.13. Most remaining losses are missed highlights or extra picks. Only two development albums contain mostly distinct titles, and the hidden mix is unknown. The local gain over 58550 falls short of the 2.6 points needed for a server score of 95 if the gap persists. See [US-026](work/items/US-026.md) for the verification and evidence.
+The team uploaded `submissions/submission_adaptive.zip`. The verified local copy is `submissions/best_submission_20261213_sub58577_93.8.zip`. Preserve the scored archives and sequence ZIP. Rebuild adaptive with `.venv/Scripts/python.exe -u hunt_out/build15.py`. For scoring, add `--cv sorted` or `--cv rotated`.
+
+Adaptive scored **96.61 and 96.67 locally**, averaging 2.84 points above the server result. The server reported only a total. See [US-026](work/items/US-026.md) for the digest and validation. The remaining sections record earlier decisions.
 
 ## Earlier sequence candidate · December 13
 
@@ -24,11 +26,11 @@ The mixed model scored 95.88 and 95.78 across two sets of five folds on the same
 
 ## Earlier coverage candidate · December 13
 
-`submissions/submission_coverage.zip` passed the isolated runner and scored 95.79 and 95.70 in album-held-out tests. See [US-022](work/items/US-022.md) for its hash and results. All five folds improved on each split. The gain of 0.28–0.37 is smaller than the remaining server gap of 2.6. The user still has the last submission. Keep the 92.4 archive intact.
+`submissions/submission_coverage.zip` passed the isolated runner and scored 95.79 and 95.70 in album-held-out tests. See [US-022](work/items/US-022.md) for its hash and results. All five folds improved on each split. The gain of 0.28–0.37 was smaller than the 2.6 points needed at the time.
 
-## Latest result · December 13
+## Previous server result · December 13
 
-**92.4 on the server** for submission 58550. The team uploaded `submissions/submission_context.zip`. Preserve the identical archive `submissions/best_submission_20261213_sub58550_92.4.zip`. There is one daily attempt left according to the latest user report. The server allowed the next upload after 07:06:45 CET. The target remains 95 and the deadline is 23:55 CET. The user handles uploads.
+**92.4 on the server** for submission 58550. The team uploaded `submissions/submission_context.zip`. Preserve the identical archive `submissions/best_submission_20261213_sub58550_92.4.zip`.
 
 Start with [the experiment record](work/items/US-021.md) and [the model notes](../hunt_out/FINDINGS.md). The new entry points are `hunt_out/build7.py` and `hunt_out/cv7.py`. Local five-fold totals were 95.51 and 95.33, both materially optimistic. Replacing the alphabetic folds with a second permutation tests sensitivity to the split. Both runs reuse the same albums.
 

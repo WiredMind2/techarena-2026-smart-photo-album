@@ -1,6 +1,6 @@
 # hunt_out: the scene-structured highlight selector
 
-The leading unsubmitted candidate is **adaptive**. Run `.venv/Scripts/python.exe -u hunt_out/build15.py` to create `submissions/submission_adaptive.zip`. Add `--cv sorted` or `--cv rotated` to reproduce the 96.61 and 96.67 local checks. Use `--cv paired` for combined albums. The neural networks train locally on CPU with PyTorch. The standalone ZIP runs them with NumPy. See [US-026](../docs/work/items/US-026.md) for the comparisons, stress tests and digest.
+**Adaptive scored 93.8/100 on the server** in submission 58577. The local archive is `submissions/best_submission_20261213_sub58577_93.8.zip`. Run `.venv/Scripts/python.exe -u hunt_out/build15.py` to create `submissions/submission_adaptive.zip`. Add `--cv sorted` or `--cv rotated` to reproduce the 96.61 and 96.67 local checks. Use `--cv paired` for combined albums. The neural networks train locally on CPU with PyTorch. The standalone ZIP runs them with NumPy. See [US-026](../docs/work/items/US-026.md) for the comparisons, stress tests and digest.
 
 Run `hunt_out/build13.py` with the same flags to regenerate the earlier **sequence** checks (96.52 and 96.51). After both sets of checks, run `hunt_out/audit14.py --version 15 --archive` to compare highlights and verify the adaptive ZIP. [US-025](../docs/work/items/US-025.md) records the earlier model and its dependencies.
 
@@ -10,7 +10,7 @@ The preceding **mixed** candidate reached 95.88 and 95.78 locally. Run `.venv/Sc
 
 The unsubmitted **coverage** candidate reached 95.79 and 95.70 on the two local splits. Build it with `.venv/Scripts/python.exe -u hunt_out/build8.py`. [US-022](../docs/work/items/US-022.md) records the gains, regressions and stress simulations. Its archive is `submissions/submission_coverage.zip`.
 
-The current server best is **92.4** from submission 58550. Build it with `.venv/Scripts/python.exe -u hunt_out/build7.py`. The verified ZIP is written to `submissions/submission_context.zip`. The archived server results stay separate. Run `hunt_out/cv7.py` with the same interpreter for album-held-out scoring or add `--rotated` for the alternate folds. See [US-021](../docs/work/items/US-021.md) for the measured results.
+The previous server best was **92.4** from submission 58550. Build it with `.venv/Scripts/python.exe -u hunt_out/build7.py`. The verified ZIP is written to `submissions/submission_context.zip`. The archived server results stay separate. Run `hunt_out/cv7.py` with the same interpreter for album-held-out scoring or add `--rotated` for the alternate folds. See [US-021](../docs/work/items/US-021.md) for the measured results.
 
 The code behind server scores 84.7, 88.7 and 89.3. The status and next steps live in `docs/HANDOFF.md`; every measurement, including the negative ones, is in `FINDINGS.md`. Artifacts (models, OOF predictions, ZIPs, logs) live in the gitignored `eval_out/choice/`.
 

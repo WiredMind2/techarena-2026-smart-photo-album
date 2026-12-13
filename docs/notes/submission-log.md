@@ -238,7 +238,7 @@ One real mechanism documented: the published timestamps are a RE-GRIDDED timelin
 
 **The hunt closes the campaign's signal inventory: every family — caption semantics, burst structure, transformers, corpora, generator artifacts — is measured-closed. The endgame is HOLD: the 76.2 artifact (verified 4×), the form protocol, and the documentation.** Deliverables: src/lane_artifact_REPORT.md + the census/probe/pairtest scripts; nothing outside the lane touched.
 
-## 2026-12-12/13 — scene selector (US-018) and the US-019/US-020 candidates
+## 2026-12-12/13 — scene selection through the final upload
 
 | Submission | ZIP | Server | Local evidence |
 |---|---|---:|---|
@@ -246,8 +246,7 @@ One real mechanism documented: the published timestamps are a RE-GRIDDED timelin
 | 58542 | `eval_out/choice/submission_rerank.zip` (integer selector + type-aware re-ranker) | **88.7** | OOF highlights 83.17; +4.0 server vs +4.5 expected |
 | 58545 | `submissions/best_submission_20261213_sub58545_89.3.zip` | **89.3** | Balanced type model and the burst rule for mostly distinct titles |
 | 58550 | `submissions/best_submission_20261213_sub58550_92.4.zip` | **92.4** | Context grouping, type evidence, integer ranking and comparison to earlier scenes. Held-out totals 95.51 and 95.33. See [US-021](../work/items/US-021.md). |
-| pending | `eval_out/choice/submission_type.zip` (+ balanced type model, flattened type text) | — | OOF type accuracy 93.96 → 95.95, expected about +0.6 |
+| 58577 | `submissions/best_submission_20261213_sub58577_93.8.zip` | **93.8** | Adaptive highlight selection. Held-out totals 96.61 and 96.67. See [US-026](../work/items/US-026.md). |
+| unsubmitted | `eval_out/choice/submission_type.zip` (+ balanced type model, flattened type text) | — | OOF type accuracy 93.96 → 95.95, expected about +0.6 |
 
-The current best is 2.6 points short of 95. With other components unchanged this would require a 6.5-point gain in server highlights. The server supplied only the total for 58550.
-
-The recommended unsubmitted archive is `submissions/submission_adaptive.zip`. It scored 96.61 and 96.67 across two local splits on the same albums. The [validation notes](../work/items/US-026.md) include the ZIP hash and the limitations of the simulations. The final server attempt remains with the team.
+The team uploaded `submissions/submission_adaptive.zip` on its last attempt. The reported score gained 1.4 points over 58550 and finished 1.2 short of 95. The server supplied only the total. The next reset was scheduled for 00:00 CET December 14, five minutes after the stated deadline.

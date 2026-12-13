@@ -29,9 +29,9 @@ No `docs/agile/` existed; no archive. IDs scanned before minting: pack created e
 | [US-023](items/US-023.md) | Distill caption scores for rare albums and test mixed styles | 5 | Done |
 | [US-024](items/US-024.md) | Handle short sessions and isolated off-topic photos | 3 | Done |
 | [US-025](items/US-025.md) | Improve the last submission candidate beyond 96.3 locally | 8 | Done |
-| [US-026](items/US-026.md) | Investigate remaining misses and improve transfer across albums | 8 | Done |
+| [US-026](items/US-026.md) | Investigate remaining misses and improve transfer across albums (server 93.8) | 8 | Done |
 
-US-017 is the generator-artifact hunt recorded in `docs/notes/submission-log.md` (no item file). The scene selector took the server from 76.2 to 88.7. US-019 and US-020 reached 89.3 together in submission 58545. **US-021 is the current best at 92.4 in submission 58550.** See `hunt_out/FINDINGS.md` for the measurements.
+US-017 is the generator-artifact hunt recorded in `docs/notes/submission-log.md` (no item file). The scene selector took the server from 76.2 to 88.7. US-019 and US-020 reached 89.3 together in submission 58545. US-021 reached 92.4 in submission 58550. **US-026 reached the final reported best of 93.8 in submission 58577.** See `hunt_out/FINDINGS.md` for the measurements.
 
 US-001…US-016 all closed through 2026-12-12. Server best **76.2** (Submission 58287/58405; decomposition: cat ≈ 93.8, seg ≈ 96.5, highlights = 47.75). Server progression: 68.0 → 68.8 → 70.0 → 75.9 → 76.0 → 76.2. **Transfer pattern: structural ≈ 0.85 slope; four late candidates (refits, a selection rule, the transformer column) delivered +0.1/+0.2/−0.1/−0.3 — the kit-album CV is a no-go filter only.** The corpus experiment (US-016) is the capstone negative result: a 10× exact-format dataset REJECTED by the fair held-out re-gate (−18.97). **The final artifact is `best_submission_20261211.zip` (99190a92 = sha1; 76.2 verified 5× on the form: 58287/58308/58316/58405 + P15). P16 (restore after the p8 probe) fires at 06:27 CET Dec 12.** All levers measured and closed in `docs/notes/submission-log.md`.
 
