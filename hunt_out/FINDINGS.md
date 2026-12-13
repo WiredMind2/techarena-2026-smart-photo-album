@@ -1,5 +1,13 @@
 # Smart Photo Album model review · 2026-12-12
 
+## December 13 · Balance candidate, unsubmitted
+
+Tracking a distribution over subject counts improved the two standard five-fold scores by 0.0900 and 0.0952 points over adaptive. The model limits each path to the story's quota. A second experiment adjusted a few generic caption cues and learned when repeated mentions stop earning new selections. The combined scores were **96.9759 and 97.0514**, up **0.3630 and 0.3767**. Both runs preserved every story ID and category from adaptive.
+
+The repeated-title albums gained about 0.53 points and the templated albums gained about 0.28. Giving extra weight to shots without people and event-specific scenery proved unreliable on the two distinct-title albums. Balance retains the existing selector there. Those two albums averaged 79.97, compared with 97.91 for the other 38. Reweighting the distinct-title share to 15% lowers the overall mean to 95.22. The hidden share is unknown.
+
+The organizers have been asked for extra attempts. **93.8 remains the best reported server score.** A local gain of 0.37 gives little evidence that the full 2.5 point gap to 96.3 has closed. The two splits reuse the same development data. See [US-027](../docs/work/items/US-027.md) for the measurements and archive checks.
+
 ## December 13 · Adaptive scored 93.8 on the server
 
 **Submission 58577 improved the server score by 1.4 points over 58550**, ending 1.2 points short of 95. The two five-fold means were **96.61 and 96.67**, averaging 2.84 points above the server result. The reported total does not identify which components caused the gap.

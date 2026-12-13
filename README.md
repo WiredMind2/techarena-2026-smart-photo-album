@@ -2,7 +2,9 @@
 
 Huawei Tech Arena 2026 Poland (submission deadline **2026-12-13**). A metadata-only pipeline: given a photo album DataFrame (AOI/POI fields, timestamp, structured-JSON captions), it adds `story_id` ("s0", … or "Noise"), `story_type` (19 categories or "-"), and `key_photo` ("Y"/"-").
 
-**Final reported score 93.8/100** for submission 58577 on December 13. The adaptive model gained 1.4 points over submission 58550. It estimates which subjects earlier highlights already cover and compares photos within a burst. See [the server result and validation](docs/work/items/US-026.md) and [handoff](docs/HANDOFF.md).
+**Best reported score 93.8/100** for submission 58577 on December 13. The adaptive model gained 1.4 points over submission 58550. See [the server result and validation](docs/work/items/US-026.md) and [handoff](docs/HANDOFF.md).
+
+**Balance is the unsubmitted candidate.** Build `submissions/submission_balance.zip` with `.venv/Scripts/python.exe -u hunt_out/build17.py`. Tracking how many highlights cover each subject and adjusting caption cues raised the two local scores to **96.98 and 97.05**. The mean gain of 0.37 is smaller than the 2.5 points needed to reach 96.3 on the server. See [the comparison and archive checks](docs/work/items/US-027.md).
 
 Build `submissions/submission_adaptive.zip` with `.venv/Scripts/python.exe -u hunt_out/build15.py`. The two standard album-held-out checks scored **96.61 and 96.67**, averaging 2.84 points above the server result. All 40 development albums informed model design. The history below covers the earlier pipeline through 76.2.
 

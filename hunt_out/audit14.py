@@ -1,12 +1,15 @@
 """Compare saved album-held-out predictions and quantify remaining errors.
 
-Run build13.py and the selected builder with --cv sorted and --cv rotated first.
+Run the reference and selected builders with --cv sorted and --cv rotated first.
+Versions 16 and 17 use adaptive (15) as the reference. Earlier versions use 13.
 """
 
 import argparse
 
 import build14
 import build15
+import build16
+import build17
 import compare13
 import numpy as np
 import pandas as pd
@@ -61,11 +64,12 @@ def report(data, tag, version):
         assert frame.album.is_unique
         return frame.set_index("album").sort_index()
 
-    old = scores(13)
+    reference = 15 if version >= 16 else 13
+    old = scores(reference)
     new = scores(version)
     assert old.fold.equals(new.fold)
     pred = pd.read_csv(out / f"pred{version}_{tag}.csv")
-    prev = pd.read_csv(out / f"pred13_{tag}.csv")
+    prev = pd.read_csv(out / f"pred{reference}_{tag}.csv")
     assert pred.drop(columns="key_photo").equals(prev.drop(columns="key_photo"))
     assert np.array_equal(pred.event_id, data.event_id)
     assert np.array_equal(pred.album_index, data.album)
@@ -73,6 +77,14 @@ def report(data, tag, version):
     count = data.key.astype(int) + pred.key_photo.eq("Y").astype(int)
     f1 = 2 * hits.groupby(data.album).sum() / count.groupby(data.album).sum()
     np.testing.assert_allclose(f1.to_numpy(), new.highlights.to_numpy())
+    changed = prev.key_photo.ne(pred.key_photo)
+    print(
+        tag,
+        "flags changed/fixed/lost",
+        int(changed.sum()),
+        int((changed & (count != 1)).sum()),
+        int((changed & (count == 1)).sum()),
+    )
 
     delta = 100 * (new.total - old.total)
     style = np.select(
@@ -146,12 +158,13 @@ def sensitivity(runs):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
-    parser.add_argument("--version", type=int, choices=(14, 15), default=14)
+    builders = {14: build14, 15: build15, 16: build16, 17: build17}
+    parser.add_argument("--version", type=int, choices=builders, default=14)
     parser.add_argument("--archive", action="store_true")
     args = parser.parse_args()
     version = args.version
     if args.archive:
-        compare13.archive(build15 if version == 15 else build14)
+        compare13.archive(builders[version])
     albums = train7.albums()
     data, _ = train7.training_data(albums)
     data["event_id"] = np.concatenate([a.event_id for a in albums])

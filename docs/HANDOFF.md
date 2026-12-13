@@ -1,6 +1,14 @@
 # Handoff: TechArena 2026 Smart Photo Album
 
-## Final reported result · December 13
+## Recommended if an extra attempt is granted · December 13
+
+Use **`submissions/submission_balance.zip`**. The team requested additional attempts from the organizers. No server score is available for this ZIP. The target is 96.3 and the best confirmed result remains 93.8.
+
+Balance averaged **97.01 locally**, gaining 0.37 over adaptive on the same 40 albums. Each of the ten fold means improved. Almost all of the remaining loss is in highlights. Both albums with mostly distinct titles are unchanged. More examples of that style could reduce the server score substantially. [US-027](work/items/US-027.md) records the exact ZIP, commands, checks and limitations.
+
+Run `.venv/Scripts/python.exe -u hunt_out/build17.py` to rebuild. Add `--cv sorted` or `--cv rotated` for the two local scores. Use `hunt_out/validate16.py --balance` to verify the archive and compare both with the adaptive results.
+
+## Latest server result · December 13
 
 **93.8/100 on the server** for submission 58577, up 1.4 points from 58550 and 1.2 short of the 95 goal. The team reported zero attempts left. The next reset at 00:00 CET on December 14 falls five minutes after the stated deadline.
 

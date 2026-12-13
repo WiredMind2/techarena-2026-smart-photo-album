@@ -34,6 +34,8 @@ submissions/submission_relations.zip
 submissions/submission_sequence.zip
 submissions/submission_topics.zip
 submissions/submission_adaptive.zip
+submissions/submission_subjects.zip
+submissions/submission_balance.zip
 
 # Probe artifacts (contain competition data) and research corpus
 probe_p*/
