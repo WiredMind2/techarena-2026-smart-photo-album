@@ -167,3 +167,32 @@ Later the same morning:
 - Count headroom with the shipped ranking: true keys per predicted story gives 84.33 vs 83.17 (`oracle_k.py`). Ranking, not counting, is the bottleneck.
 - The shipped scene grouping `g` already matches the generator's beats (1 multi-key beat in 6,484). Prefix-merged base titles create 65 (`prefix_beats.py`).
 - Segmentation "splits" in templated albums are mostly real story photos marked Noise (Riga 38 rows). Fixing all of them is worth about +0.8 segmentation (`seg_diag.py`).
+
+## 2026-12-13 05:20 CET: server 89.3 (`submission_unique.zip`, sub 58545) and the second 95 push
+
+- Server: `submission_unique.zip` scored **89.3** (+0.6 over 88.7). The type fix alone was expected to add about +0.6, and the unique rule +0.2 at a training-like 5% share or +0.7 at 10–14%. The result points to a training-like mix. The earlier 3-point family-mix fit (80/6/14) is not supported.
+- The test key density matches training: the old per-photo ranker transferred exactly (47.3 local vs 47.75 server with counts near round(n/10)), so a count-multiplier probe was not needed.
+- Transfer gap grows with selector complexity: highlights local→server +0.4 (old ranker), −2.8 (choice), −4.2 (re-ranker). Likely in-sample choices (the hand-picked term list, the all-data integer weights feeding the re-ranker's candidate features).
+
+Tested in this push, all OOF against 83.17 unless noted (scripts in `hunt_out/research/`):
+
+| Idea | Result |
+|---|---|
+| pairwise HGB re-ranker (win rates) | 79.4–80.5, worse |
+| full caption JSON TF-IDF LR as a feature | 83.03; LR alone 59.4 |
+| type-crossed word LR as a feature | 82.89 |
+| Bradley-Terry moment priority feature | 83.06; our picks violate the generic-template order as rarely as the truth (42/1369 vs 40/1422) |
+| templated-only re-ranker, ± clause beat features | 88.85 / 88.71 on templated vs 89.46 |
+| k-means medoid keys (bge, TF-IDF, bge+time; true stories, true k) | 5–14% recall = chance |
+| type model stacked with POI_cat/AOI_cat/label mix | 94.96 vs 95.95, worse |
+| POI-alternation story split (interleaving) | segmentation 95.84 → 89–90, worse |
+| unique albums: burst LR (leave-one-album-out) | 31.5 vs 33 for the shipped rule; oracle right bursts + first shot only 56 |
+| re-ranker applied to unique albums | 15–19, worse |
+| per-family selection thresholds | +0.16 templated, +0.13 plain highlights: noise |
+
+Facts about the generator, none convertible into accuracy so far:
+- Keys are not semantic highlights. Two independent graduation stories key the crowds, hall and bouquets, and never the diploma. Blind moment-level annotation by an LLM matched 2/4.
+- No timing signal: intra-burst gap distributions are identical for key and non-key beats.
+- Within-story position: the first beat is keyed more often (templated 0.53 vs 0.25–0.3). Landmark keys follow appearance order in 66% of pairs.
+- Templated museum stories: the person moment is always keyed, documents never.
+- Plain stories: the miss rate grows with k (k ≤ 4: about 9%; k 5–8: 20–34%).
