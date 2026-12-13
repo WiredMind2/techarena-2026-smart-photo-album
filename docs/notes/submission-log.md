@@ -250,4 +250,4 @@ One real mechanism documented: the published timestamps are a RE-GRIDDED timelin
 
 The current best is 2.6 points short of 95. With other components unchanged this would require a 6.5-point gain in server highlights. The server supplied only the total for 58550.
 
-The latest unsubmitted archive is `submissions/submission_sessions.zip`. It scored 95.91 and 95.81 across two local splits on the same albums. The [validation notes](../work/items/US-024.md) include the ZIP hash and the limitations of the simulations. The final server attempt remains with the team.
+The recommended unsubmitted archive is `submissions/submission_adaptive.zip`. It scored 96.61 and 96.67 across two local splits on the same albums. The [validation notes](../work/items/US-026.md) include the ZIP hash and the limitations of the simulations. The final server attempt remains with the team.

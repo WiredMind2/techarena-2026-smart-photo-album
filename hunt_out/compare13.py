@@ -12,15 +12,15 @@ import pandas as pd
 import train7
 
 
-def archive():
-    path = build13.ZIP
+def archive(builder=build13):
+    path = builder.ZIP
     with zipfile.ZipFile(path) as z:
         expected = {"solution_pipeline.py", f"pipeline_data/{build7.ARTIFACT}"}
         expected.update(f"pipeline_data/{name}" for name in build7.FILES)
         assert set(z.namelist()) == expected and len(z.namelist()) == len(expected)
         assert z.testzip() is None
         code = z.read("solution_pipeline.py")
-        assert code == build13.source().encode("utf-8")
+        assert code == builder.source().encode("utf-8")
         # Training should have exported only arrays and sklearn components.
         raw = z.read(f"pipeline_data/{build7.ARTIFACT}")
         assert b"torch._utils" not in raw and b"torch.storage" not in raw

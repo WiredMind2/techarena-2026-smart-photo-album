@@ -2,7 +2,13 @@
 
 ## Recommended candidate · December 13
 
-**Use `submissions/submission_sequence.zip` for the last attempt.** The user handles uploads. The last confirmed server score is **92.4** on 58550. Keep its archive unchanged. Rebuild the new candidate with `.venv/Scripts/python.exe -u hunt_out/build13.py`. For scoring, add `--cv sorted` or `--cv rotated`.
+**Use `submissions/submission_adaptive.zip` for the last attempt.** The user handles uploads. The last confirmed server score is **92.4** on 58550. Keep its archive and the sequence ZIP unchanged. Rebuild adaptive with `.venv/Scripts/python.exe -u hunt_out/build15.py`. For scoring, add `--cv sorted` or `--cv rotated`.
+
+Adaptive scored **96.61 and 96.67 locally**. All ten fold means improved over sequence. The quarter and size checks returned 96.51 and 96.56. The eight largest albums averaged 93.13. Most remaining losses are missed highlights or extra picks. Only two development albums contain mostly distinct titles, and the hidden mix is unknown. The local gain over 58550 falls short of the 2.6 points needed for a server score of 95 if the gap persists. See [US-026](work/items/US-026.md) for the verification and evidence.
+
+## Earlier sequence candidate · December 13
+
+Rebuild `submissions/submission_sequence.zip` with `.venv/Scripts/python.exe -u hunt_out/build13.py`.
 
 Sequence scored **96.52 and 96.51 locally**. Its gains over 58550 on those splits were 1.01 and 1.18 points. The only two albums with mostly unique titles are much harder, and the hidden mix is unknown. The gains fall short of the 2.6 points needed to reach 95 on the server if the earlier local gap persists. [US-025](work/items/US-025.md) records the exact archive, additional validation splits and limitations.
 

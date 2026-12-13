@@ -12,7 +12,7 @@ Server best **92.4** (sub 58550) in `submissions/best_submission_20261213_sub585
 
 ## Key commands
 
-- The recommended unsubmitted candidate is `submissions/submission_sequence.zip`. Rebuild with `.venv/Scripts/python.exe -u hunt_out/build13.py`, or add `--cv sorted` or `--cv rotated` for album-held-out scores. See `docs/work/items/US-025.md` for verification and server uncertainty.
+- The recommended unsubmitted candidate is `submissions/submission_adaptive.zip`. Rebuild with `.venv/Scripts/python.exe -u hunt_out/build15.py`, or add `--cv sorted` or `--cv rotated` for album-held-out scores. See `docs/work/items/US-026.md` for verification and server uncertainty. Preserve the earlier sequence ZIP.
 - Rebuild and verify the current best ZIP with `.venv/Scripts/python.exe -u hunt_out/build7.py`. For held-out estimates use `.venv/Scripts/python.exe -u hunt_out/cv7.py`, optionally with `--rotated`.
 - Highlight research frame (album-mean Dice by family on predicted stories): `hunt_out/research/div.py` → `fit.py` → `explore.py`, `quality()`; honest nested CV: `hunt_out/research/nested_cv.py` (82.12)
 - Tests: `.venv/Scripts/python.exe -m pytest tests -q`

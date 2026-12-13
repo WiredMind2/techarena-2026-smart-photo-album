@@ -4,7 +4,7 @@ Huawei Tech Arena 2026 Poland (submission deadline **2026-12-13**). A metadata-o
 
 **Server best 92.4/100** for submission 58550 on December 13. The context model groups scenes by venue and time, then compares each highlight candidate with the leading scenes. Rebuild it with `.venv/Scripts/python.exe -u hunt_out/build7.py`. See [the server result](docs/work/items/US-021.md) and [handoff](docs/HANDOFF.md).
 
-**Recommended unsubmitted model** · Build `submissions/submission_sequence.zip` with `.venv/Scripts/python.exe -u hunt_out/build13.py`. It compares scene content and estimates whether a new photo adds something to the preceding selections. The [album-held-out checks](docs/work/items/US-025.md) scored **96.52 and 96.51**. The 40 development albums informed model design, and the score on hidden albums remains unknown. The history below covers the earlier pipeline through 76.2.
+**Recommended unsubmitted model** · Build `submissions/submission_adaptive.zip` with `.venv/Scripts/python.exe -u hunt_out/build15.py`. It estimates which subjects earlier highlights already cover and compares photos within a burst. The [album-held-out checks](docs/work/items/US-026.md) scored **96.61 and 96.67**. All 40 development albums informed model design. The hidden score remains unknown. The history below covers the earlier pipeline through 76.2.
 
 **What's new here** (the short list for a five-minute read):
 

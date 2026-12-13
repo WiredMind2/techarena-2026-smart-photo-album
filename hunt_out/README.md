@@ -1,6 +1,8 @@
 # hunt_out: the scene-structured highlight selector
 
-The leading unsubmitted candidate is **sequence**. Run `.venv/Scripts/python.exe -u hunt_out/build13.py` to create `submissions/submission_sequence.zip`. Add `--cv sorted` or `--cv rotated` to reproduce the 96.52 and 96.51 local checks. Use `--cv paired` for combined albums. The two neural networks train locally on CPU with PyTorch. The standalone ZIP runs both with NumPy. See [US-025](../docs/work/items/US-025.md) for the evidence, dependencies and digest.
+The leading unsubmitted candidate is **adaptive**. Run `.venv/Scripts/python.exe -u hunt_out/build15.py` to create `submissions/submission_adaptive.zip`. Add `--cv sorted` or `--cv rotated` to reproduce the 96.61 and 96.67 local checks. Use `--cv paired` for combined albums. The neural networks train locally on CPU with PyTorch. The standalone ZIP runs them with NumPy. See [US-026](../docs/work/items/US-026.md) for the comparisons, stress tests and digest.
+
+Run `hunt_out/build13.py` with the same flags to regenerate the earlier **sequence** checks (96.52 and 96.51). After both sets of checks, run `hunt_out/audit14.py --version 15 --archive` to compare highlights and verify the adaptive ZIP. [US-025](../docs/work/items/US-025.md) records the earlier model and its dependencies.
 
 The earlier **sessions** model scored 95.91 and 95.81. Run `.venv/Scripts/python.exe -u hunt_out/build10.py` to create `submissions/submission_sessions.zip`. See [US-024](../docs/work/items/US-024.md) for the evidence and digest.
 
@@ -14,6 +16,10 @@ The code behind server scores 84.7, 88.7 and 89.3. The status and next steps liv
 
 | File | Role |
 |---|---|
+| `build15.py`, `authored15.py` | Normalize captions for ranking and detect sustained style changes inside albums |
+| `shift15.py` | Test pairs and excerpts of held-out albums with and without a change in writing style |
+| `build14.py`, `topics14.py`, `bursts14.py` | Learn subject overlap with earlier picks and compare moments within a burst |
+| `blocked14.py`, `audit14.py` | Hold out groups by size, quarter or location, verify the archive and measure paired gains and remaining losses |
 | `build13.py`, `conditional13.py` | Track plausible earlier highlights, limit repeat subjects, recover campsite photos and handle seasonal activities |
 | `blocked13.py`, `compare13.py` | Hold out calendar or geographic groups and compare per-album results across versions |
 | `build12.py`, `train12.py`, `relation12.py`, `expressive.py` | Train and export the two neural comparisons, score scene pairs and rank individual frames in mostly unique-title albums |

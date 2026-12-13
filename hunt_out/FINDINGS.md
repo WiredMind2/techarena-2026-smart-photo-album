@@ -1,8 +1,18 @@
 # Smart Photo Album model review · 2026-12-12
 
+## December 13 · Adaptive candidate, unsubmitted
+
+**Recommended for the remaining attempt.** The two five-fold means were **96.61 and 96.67**. The gains over sequence averaged 0.13 points. All ten fold averages improved, though nine individual albums lost points in each run. Holding out entire calendar quarters gave 96.51. Holding out groups of similar sizes gave 96.56. The eight largest albums averaged 93.13. [US-026](../docs/work/items/US-026.md) has the commands and verification.
+
+The frozen model scored 96.48 with latitude groups and 96.52 with longitude groups. Adaptive improved all six validation means. The gains ranged from 0.04 to 0.17 points. Five of the 29 fold averages decreased, including three longitude groups.
+
+Almost all of the remaining loss comes from highlight choices. For later choices, a small neural network estimates whether the photos already selected cover the subject. For bursts with mostly distinct titles, moment and image-quality cues compare shots inside the burst. Two additional changes handle compact caption JSON and switches between two writing styles within an album. Those two changes preserved every prediction on the original albums.
+
+The 38 albums with repeated titles or templated captions averaged 97.52. The two with mostly distinct titles averaged 79.97. If the latter style accounted for 15% of albums and all other conditions stayed the same, the reweighted score would be 94.89. That is a sensitivity check. The prevalence and difficulty of those albums on the server are unknown.
+
 ## December 13 · Sequence candidate, unsubmitted
 
-**Recommended for the last attempt.** The two five-fold means reached **96.52 and 96.51**. The same checks gave 95.51 and 95.33 for the model that scored 92.4 on the server. Sequence improved all ten fold means and 37 and 40 of the individual album comparisons, respectively. See [US-025](../docs/work/items/US-025.md) for the commands, blocked splits and archive verification.
+The two five-fold means reached **96.52 and 96.51**. The same checks gave 95.51 and 95.33 for the model that scored 92.4 on the server. Sequence improved all ten fold means and 37 and 40 of the individual album comparisons, respectively. See [US-025](../docs/work/items/US-025.md) for the commands, blocked splits and archive verification.
 
 Grouping held-out albums by starting quarter, latitude and longitude gave **96.37, 96.31 and 96.48** respectively. The quarter and latitude checks informed the final activity and campsite rules. The subsequent longitude check also improved all five fold means over both 58550 and sessions.
 
