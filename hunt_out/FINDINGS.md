@@ -1,5 +1,13 @@
 # Smart Photo Album model review · 2026-12-12
 
+## December 13 · Gestures candidate, unsubmitted
+
+**`submissions/submission_gestures.zip`** averaged 98.6475 on the two whole-album splits. The two distinct-title albums improved from 82.3107 with Spacing to 83.0359 with Intervals and 83.7783 with Gestures. Predictions on the other 38 albums stayed identical. Grouping by size gave 98.4790, by quarter 98.5669, and on 14 mixed pairs 98.1835.
+
+Intervals separates story membership from the bursts used for highlights. It corrects isolated fragments and interruptions using the capture clock and nearby venue agreement. It fixed 32 and 40 assignments across the respective splits with no new assignment errors. Gestures then checks how a caption describes a pose or an interaction before selecting the representative. It changed seven choices per split, gaining six hits and losing one.
+
+Gestures beat Spacing on both albums after all seven input perturbations in both runs. The frame adjustment alone regressed twice when only titles and short descriptions remained. In a separate test with known story boundaries and whole activities withheld, it improved six stories and tied 64. These tests reuse the same two albums. Repeating the last two absolute gaps gives about 95.72 on the server. A 20% share of the difficult style at unchanged within-style quality gives 96.2997. See [US-031](../docs/work/items/US-031.md) for reproduction, sensitivity and archive checks.
+
 ## December 13 · Spacing candidate, unsubmitted
 
 **Spacing scored 98.5741 locally**, up 0.2801 over Occasions. It beat the submitted Adaptive model on all 40 album averages and improved each of the ten fold means against Occasions. It also beat Occasions by 0.2694 when grouped by size, 0.2799 by quarter and 0.2491 on 14 mixed pairs.

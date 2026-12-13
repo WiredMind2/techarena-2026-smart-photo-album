@@ -12,7 +12,7 @@ Server best **93.8** (sub 58577) in `submissions/best_submission_20261213_sub585
 
 ## Key commands
 
-- If an attempt is granted, the recommended unsubmitted candidate is `submissions/submission_spacing.zip`. Build it with `.venv/Scripts/python.exe -u hunt_out/build23.py`, or add `--cv sorted` or `--cv rotated` for whole-album validation. The local mean is 98.574. See `docs/work/items/US-030.md` for verification and limitations. Preserve Framing, Occasions, Moments, Consensus, Variety and Balance.
+- If an attempt is granted, the recommended unsubmitted candidate is `submissions/submission_gestures.zip`. Build it with `.venv/Scripts/python.exe -u hunt_out/build25.py`, or add `--cv sorted` or `--cv rotated` for whole-album validation. The local mean is 98.6475. See `docs/work/items/US-031.md` for verification and limitations. Preserve Intervals, Spacing, Framing, Occasions, Moments, Consensus, Variety and Balance.
 - Rebuild the submitted `submissions/submission_adaptive.zip` with `.venv/Scripts/python.exe -u hunt_out/build15.py`, or add `--cv sorted` or `--cv rotated` for album-held-out scores. See `docs/work/items/US-026.md` for verification and the server result. Preserve the scored archives and the earlier sequence ZIP.
 - Rebuild and verify the previous 92.4 ZIP with `.venv/Scripts/python.exe -u hunt_out/build7.py`. For held-out estimates use `.venv/Scripts/python.exe -u hunt_out/cv7.py`, optionally with `--rotated`.
 - Highlight research frame (album-mean Dice by family on predicted stories): `hunt_out/research/div.py` → `fit.py` → `explore.py`, `quality()`; honest nested CV: `hunt_out/research/nested_cv.py` (82.12)

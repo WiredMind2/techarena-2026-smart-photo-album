@@ -2,7 +2,17 @@
 
 ## Recommended if an extra attempt is granted · December 13
 
-Use **`submissions/submission_spacing.zip`**. Its SHA-256 starts with `bd576c56efb5f937`. The best reported server result remains 93.8 for submission 58577. The team requested more attempts. No attempt was used to produce this candidate.
+Use **`submissions/submission_gestures.zip`**. Its SHA-256 starts with `421dbeb64199daad`. The best reported server result remains 93.8 for submission 58577. The team requested more attempts. No attempt was used to produce this candidate.
+
+Gestures scored **98.6508 and 98.6442** on the two whole-album splits. It improved both difficult albums from an average of 82.31 to **83.78**. The other 38 albums kept identical predictions. Intervals corrects interruptions in a story using elapsed time and nearby venues. Gestures then changes which frame represents a selected burst. In each split it gained six true highlights and lost one.
+
+Repeating the average gap from Context and Adaptive gives 95.72. If only the share of difficult albums changes and reaches 20%, the estimate is 96.30. This leaves no margin. The server mix is unknown and the two difficult development albums have already informed many experiments. **96.3 remains unverified.**
+
+Build with `.venv/Scripts/python.exe -u hunt_out/build25.py`. Add `--cv sorted` or `--cv rotated` to score held-out albums. Check the extracted archive with `hunt_out/validate18.py --gestures --inputs`. See [US-031](work/items/US-031.md) for tests, hashes, and the grouping-only alternative `submissions/submission_intervals.zip`. Preserve earlier archives.
+
+## Earlier Spacing candidate · December 13
+
+The previous archive is **`submissions/submission_spacing.zip`**. Its SHA-256 starts with `bd576c56efb5f937`.
 
 Spacing scored **98.5813 and 98.5668** on the two whole-album splits. It gained 0.2801 points on average over Occasions. All ten fold means improved. Spacing changes only highlight selection. It separates nearby scenes, preserves subject variety when filling a minimum and avoids redundant portraits in stories with mostly distinct titles.
 

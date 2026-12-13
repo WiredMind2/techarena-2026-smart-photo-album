@@ -34,6 +34,7 @@ No `docs/agile/` existed; no archive. IDs scanned before minting: pack created e
 | [US-028](items/US-028.md) | Improve whole-album validation toward 98 locally | 8 | Done |
 | [US-029](items/US-029.md) | Improve highlight choices on albums with mostly distinct titles | 8 | Done |
 | [US-030](items/US-030.md) | Look for gains that transfer beyond Occasions | 8 | Done |
+| [US-031](items/US-031.md) | Improve the two distinct-title albums without losing generality | 8 | Done |
 
 US-017 is the generator-artifact hunt recorded in `docs/notes/submission-log.md` (no item file). The scene selector took the server from 76.2 to 88.7. US-019 and US-020 reached 89.3 together in submission 58545. US-021 reached 92.4 in submission 58550. **US-026 reached the final reported best of 93.8 in submission 58577.** See `hunt_out/FINDINGS.md` for the measurements.
 

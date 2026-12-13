@@ -77,6 +77,11 @@ def distill(albums, data):
     pairs = [inputs(a) for a in albums]
     E = np.concatenate([vectors(k, t) for k, t in pairs])
     texts = pd.concat([t for k, t in pairs], ignore_index=True)
+    return fit_student(E, texts, data)
+
+
+def fit_student(E, texts, data):
+    """Fit both stages on aligned rows, including when validation withholds activities."""
     assert E.shape == (len(data), 384) and len(texts) == len(data)
     rare = (data.unique & data.story.ne("Noise")).to_numpy()
     teacher = LogisticRegression(C=10, max_iter=400).fit(E[rare], data.key[rare])

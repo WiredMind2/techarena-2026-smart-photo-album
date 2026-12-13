@@ -40,6 +40,8 @@ submissions/submission_variety.zip
 submissions/submission_consensus.zip
 submissions/submission_moments.zip
 submissions/submission_occasions.zip
+submissions/submission_intervals.zip
+submissions/submission_gestures.zip
 
 # Probe artifacts (contain competition data) and research corpus
 probe_p*/

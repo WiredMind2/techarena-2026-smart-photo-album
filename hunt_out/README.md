@@ -1,6 +1,12 @@
 # hunt_out: the scene-structured highlight selector
 
-**Spacing is the recommended unsubmitted candidate.** Build `submissions/submission_spacing.zip` with `.venv/Scripts/python.exe -u hunt_out/build23.py`. Add `--cv sorted` or `--cv rotated` for whole-album scores of **98.5813 and 98.5668**. See [US-030](../docs/work/items/US-030.md) for server scenarios, checks and limitations. The best reported server score is 93.8.
+**Gestures is the recommended unsubmitted candidate.** Build `submissions/submission_gestures.zip` with `.venv/Scripts/python.exe -u hunt_out/build25.py`. Add `--cv sorted` or `--cv rotated` for whole-album scores of **98.6508 and 98.6442**. See [US-031](../docs/work/items/US-031.md) for the two difficult albums and the risk of reusing them. The best reported server score is 93.8.
+
+- `intervals24.py` corrects short interruptions and isolated fragments. `build24.py` preserves the original proposals for highlight ranking. `gestures25.py` picks a representative within each selected burst. `build25.py` includes both changes.
+- `validate18.py --gestures` compares Gestures with Intervals. Use `--intervals` to compare with Spacing. Add `--inputs` for the archive checks or `--by size`, `--by quarter` or `--by paired` for new fits.
+- `audit25.py` checks assignments and burst choices, rescores omissions and reports server scenarios. `stress24.py --cv sorted` and `--cv rotated` refit and score altered inputs. Run it without arguments to check both sets of predictions. `activities25.py` holds out whole activity categories and measures frame choices using known story boundaries.
+
+**Spacing** scored **98.5813 and 98.5668**. Build `submissions/submission_spacing.zip` with `.venv/Scripts/python.exe -u hunt_out/build23.py`. See [US-030](../docs/work/items/US-030.md) for the checks.
 
 - `framing22.py` handles title changes and subject limits. `build22.py` isolates its effect. `spacing23.py` measures competition from nearby portraits. `build23.py` adds that adjustment and retains subject limits when filling shortfalls.
 - `validate18.py --spacing` compares predictions with Framing. Use `--framing` to compare with Occasions. Add `--inputs` to verify the extracted ZIP or `--by size`, `--by quarter` or `--by paired` for fresh fits.
