@@ -52,3 +52,11 @@ huawei-album-research/
 # Untracked probe builds moved under probes/ (2026-12-13)
 probes/probe_c*/
 .venv-gpu/
+
+# Never publish (added before making the repo public, 2026-12-25)
+# Private notes and exports, unrelated tooling, probe builds, any built archive
+dossier/
+.local/
+probes/
+probe_*/
+*.zip
