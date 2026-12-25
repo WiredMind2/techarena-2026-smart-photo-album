@@ -1,0 +1,6 @@
+atheris>=2.3.0
+numpy==2.5.4
+pandas==3.1.0
+scikit-learn==1.9.1
+onnxruntime==1.31.1  # transformer seam (US-015): lazy import inside the seam, 31-col fallback on any failure
+pytest
