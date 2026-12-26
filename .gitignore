@@ -60,3 +60,13 @@ dossier/
 probes/
 probe_*/
 *.zip
+
+# Local tooling and secrets (added 2026-12-25, pre-publication audit)
+.env
+.env.*
+.coverage
+htmlcov/
+.ruff_cache/
+.venv*/
+*.pem
+*.key
